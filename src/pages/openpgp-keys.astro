@@ -6,16 +6,18 @@ import KeyFingerprintCards from '@/components/vue/KeyFingerprintCards.vue';
 const keys = [
   {
     // Version 6 key with post-quantum subkeys (2026): an ML-DSA-87+Ed448
-    // primary key, an ML-KEM-1024+X448 encryption subkey and the Ed25519
-    // signing subkey named in the file below. Releases carry two detached
-    // signatures, .asc from the signing subkey and .pq.asc from the primary
-    // key; verify them with rnp 0.19 or newer, GnuPG cannot read this key.
+    // primary key, an ML-KEM-1024+X448 encryption subkey and the RSA-4096
+    // and ECDSA P-384 signing subkeys named in the file below. The earlier
+    // Ed25519 signing subkey is revoked. Releases carry two detached
+    // signatures, .asc from the classical signing subkeys and .pq.asc from
+    // the primary key; verify them with rnp 0.19 or newer, GnuPG cannot
+    // read this key.
     fingerprint: '23D663C894A197250E9E8A4F0530FAAB6619692940B83980EEED19112E4FF254',
     keyId: '23D663C894A19725',
     userId: 'RNPGP Release Signing Key <rnpgp@ribose.com>',
     // NOTE: .asc key files intentionally keep the legacy /openpgp_keys/ prefix
     // — published key-file URLs must stay stable. Only the page moved.
-    file: '/openpgp_keys/23D663C894A197250E9E8A4F0530FAAB6619692940B83980EEED19112E4FF254-REDACTED.asc',
+    file: '/openpgp_keys/23D663C894A197250E9E8A4F0530FAAB6619692940B83980EEED19112E4FF254-DD3A84BC33C9B26CC3AFF27A4F6DE2E5555289DC5140278558B54E1C4424B939.asc',
     current: true,
   },
   {
