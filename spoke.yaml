@@ -1,0 +1,5 @@
+id: rnpgp
+name: RNP
+base: https://www.rnpgp.org
+contentDir: src/content/blog
+outDir: dist/news-data

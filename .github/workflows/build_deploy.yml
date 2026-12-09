@@ -52,6 +52,9 @@ jobs:
         env:
           CI: true
 
+      - name: Verify NewsML-G2 feed
+        run: test -s dist/news-data/newsml.xml
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
         with:
