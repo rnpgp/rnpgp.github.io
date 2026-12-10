@@ -103,6 +103,14 @@ const UPSTREAM_LINK_FIXES: [string, string][] = [
     'https://www.rubydoc.info/github/rnpgp/ruby-rnp/master/',
     'https://www.rubydoc.info/github/rnpgp/ruby-rnp',
   ],
+  [
+    'https://www.rnpgp.com/software/rnp/',
+    'https://www.rnpgp.org/software/rnp/',
+  ],
+  [
+    'https://open.ribose.com/advisories/ra-2025-11-20/',
+    'https://www.rnpgp.org/advisories/ra-2025-11-20/',
+  ],
 ];
 
 /**
