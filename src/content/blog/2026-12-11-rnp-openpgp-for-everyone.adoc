@@ -1,0 +1,70 @@
+---
+layout: post
+title: "RNP: Open-source OpenPGP with post-quantum support"
+categories: news
+authors:
+  - name: Ronald Tse
+    email: ronald.tse@ribose.com
+    social_links:
+      - https://github.com/ronaldtse
+  - name: Nickolay Olshevsky
+    email: o.nickolay@gmail.com
+    social_links:
+      - https://github.com/ni4
+excerpt: >-
+  RNP is the open-source, RFC-compliant, high-performance OpenPGP implementation
+  shipped inside Mozilla Thunderbird, with LibrePGP and post-quantum support.
+---
+
+RNP is an open-source, RFC-compliant, high-performance OpenPGP implementation
+built in C++ and openly licensed for universal use. Created and stewarded by
+https://www.ribose.com[Ribose], RNP powers the built-in end-to-end email
+encryption in https://www.thunderbird.net/[Mozilla Thunderbird] and runs across
+Windows, macOS, Linux, and *BSD.
+
+== What RNP does
+
+RNP provides a complete, modern OpenPGP stack designed for speed,
+interoperability, and long-term cryptographic security:
+
+Standards-compliant cryptography::
+Implements the IETF https://datatracker.ietf.org/doc/html/rfc4880[RFC 4880]
+OpenPGP message format alongside https://www.librepgp.org[LibrePGP], with
+post-quantum support including OpenPGP version 6 keys and post-quantum
+algorithms such as ML-DSA-87+Ed448 and ML-KEM-1024+X448.
+
+Core library (`librnp`)::
+Delivers high-performance encryption, decryption, signing, verification, and
+key management through a C++ core with a stable C/FFI interface, ready for
+embedding in applications or language bindings such as
+link:/software/py-rnp/[Py-RNP] and link:/software/ruby-rnp/[Ruby-RNP].
+
+Command-line tools (`rnp` and `rnpkeys`)::
+Provides fast, scriptable executables for handling OpenPGP files and streams
+(`rnp`) and for generating, inspecting, and maintaining OpenPGP keys across
+keyrings (`rnpkeys`).
+
+== Where to get RNP
+
+* **Mozilla Thunderbird**: RNP ships directly inside
+  https://www.thunderbird.net/[Mozilla Thunderbird] to provide built-in
+  OpenPGP email encryption out of the box.
+* **macOS (Homebrew)**: Install via link:/software/homebrew-rnp/[homebrew-rnp]:
++
+[source,sh]
+----
+brew tap rnpgp/rnp
+brew install rnp
+----
+* **Nix**: Install from `nixpkgs`:
++
+[source,sh]
+----
+nix-env -iA nixpkgs.rnp
+----
+* **Releases and source code**: Download release archives from
+  https://github.com/rnpgp/rnp/releases[GitHub Releases], browse the source at
+  https://github.com/rnpgp/rnp[github.com/rnpgp/rnp], and verify release
+  signatures using the link:/openpgp-keys/[RNP release signing keys].
+* **Documentation**: Read the link:/software/rnp/[RNP software overview] and
+  link:/docs/[command-line and library man pages].
