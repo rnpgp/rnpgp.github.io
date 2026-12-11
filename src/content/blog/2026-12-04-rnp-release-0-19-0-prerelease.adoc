@@ -1,0 +1,23 @@
+---
+layout: post
+title: "RNP 0.19 prerelease: post-quantum cryptography for OpenPGP"
+categories: release
+authors:
+  - name: Ronald Tse
+    email: ronald.tse@ribose.com
+    social_links:
+      - https://github.com/ronaldtse
+excerpt: >-
+  The RNP 0.19 prerelease brings post-quantum cryptography to OpenPGP email,
+  implements RFC 9980, and enables Thunderbird's post-quantum pilot.
+---
+
+The RNP 0.19 prerelease is now available, bringing post-quantum cryptography to OpenPGP email.
+
+The prerelease implements RFC 9980, "Post-Quantum Cryptography in OpenPGP" (June 2026), supports OpenPGP v6 messages, and runs on both supported cryptography backends, Botan and OpenSSL. It is the first RNP release with RFC 9980 PQC and v6 support enabled by default.
+
+The release enables Thunderbird's post-quantum pilot: Thunderbird is the only major email client with OpenPGP end-to-end encryption today.
+
+Read the official press release: https://www.businesswire.com/news/home/20261204188680/en[Ribose's RNP brings post-quantum cryptography to email].
+
+The prerelease is available at https://www.rnpgp.org/[rnpgp.org] for Linux, macOS and Windows. All RNP releases are now dual-signed with conventional and post-quantum signatures.
