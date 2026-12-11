@@ -55,6 +55,27 @@ test('NewsML-G2 spoke emission and site canonicals', () => {
     assert.ok(existsSync(join('dist/blog', key, 'index.html')), `missing built page dist/blog/${key}/index.html`);
   }
 
+  // Acceptance (a): no internal network-membership post in feed or built blog.
+  const forbidden = /newsml-g2 feed|ribose news network|joins.*network/i;
+  assert.doesNotMatch(indexXml, forbidden, 'internal network-membership post must not appear in feed');
+  for (const post of posts) {
+    assert.doesNotMatch(post.title ?? '', forbidden, `forbidden title in ${post.slug}`);
+    assert.doesNotMatch(post.body ?? '', forbidden, `forbidden body in ${post.slug}`);
+  }
+
+  // Acceptance (b): feed headline item is the product launch post.
+  const headlineItem = index.items[0];
+  assert.equal(headlineItem.contentMeta?.headline, 'RNP: Open-source OpenPGP with post-quantum support');
+  assert.equal(
+    headlineItem.itemMeta?.canonical,
+    'https://www.rnpgp.org/blog/2026-12-11-rnp-openpgp-for-everyone',
+  );
+
+  // Acceptance (c): /blog listing shows real content including the launch post.
+  const blogIndexHtml = readFileSync('dist/blog/index.html', 'utf8');
+  assert.match(blogIndexHtml, /RNP: Open-source OpenPGP with post-quantum support/);
+  assert.match(blogIndexHtml, /2026-12-11-rnp-openpgp-for-everyone/);
+
   const firstRun = snapshotDir(outDir);
   execFileSync('node', ['scripts/emit-newsml.mjs'], { stdio: 'pipe' });
   const secondRun = snapshotDir(outDir);
