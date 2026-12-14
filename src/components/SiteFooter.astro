@@ -34,8 +34,8 @@ const columns = [
       { href: '/advisories/', label: 'Security advisories' },
       { href: '/openpgp-keys/', label: 'OpenPGP keys' },
       { href: '/rss.xml', label: 'RSS feed' },
-      { href: 'https://www.ribose.com/tos', label: 'Terms of service', external: true },
-      { href: 'https://www.ribose.com/privacy', label: 'Privacy policy', external: true },
+      { href: '/terms/', label: 'Terms of service' },
+      { href: '/privacy/', label: 'Privacy policy' },
     ],
   },
 ];
@@ -125,9 +125,17 @@ const columns = [
     <div
       class="mt-6 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-xs sm:flex-row sm:items-center"
     >
-      <p>Copyright © {year} Ribose Group Inc. — All rights reserved.</p>
+      <p>
+        Copyright © {year} Ribose Group Inc. — All rights reserved. Content licensed under{' '}
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          rel="noopener"
+          class="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white"
+          >CC BY 4.0</a
+        >.
+      </p>
       <p class="font-mono tracking-wide">
-        RNP is developed by{' '}
+        An open source project of{' '}
         <a
           href="https://www.ribose.com/"
           class="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white"

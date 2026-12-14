@@ -27,6 +27,9 @@ jobs:
       env:
         CI: true
 
+    - name: Check site conformance
+      run: npm run check:conformance
+
     - name: Link Checker
       id: lychee
       uses: lycheeverse/lychee-action@v2

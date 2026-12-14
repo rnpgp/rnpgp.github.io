@@ -1,0 +1,79 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+---
+
+<BaseLayout title="Terms of Service" description="Terms of service and licensing for the RNP project website (rnpgp.org).">
+  <PageHero
+    eyebrow="Legal — Terms"
+    title="Terms of Service"
+    description="Terms governing use of the RNP project website and its content."
+  />
+
+  <section class="mx-auto w-full max-w-3xl px-6 py-16 md:py-20">
+    <div class="space-y-10 leading-relaxed text-muted">
+      <div>
+        <h2 class="font-sans text-2xl font-bold text-foreground">Website use</h2>
+        <p class="mt-4">
+          This website (<span class="font-mono text-sm text-foreground">www.rnpgp.org</span>) is
+          operated by{' '}
+          <a
+            href="https://www.ribose.com/"
+            class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+            >Ribose Group Inc.</a
+          >{' '}
+          for the RNP open-source project. By accessing this site, you agree to use it in compliance
+          with applicable laws and not to disrupt or attempt unauthorized access to its
+          infrastructure.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="font-sans text-2xl font-bold text-foreground">Content &amp; software licenses</h2>
+        <p class="mt-4">
+          Unless otherwise noted, website text and documentation are licensed under the{' '}
+          <a
+            href="https://creativecommons.org/licenses/by/4.0/"
+            rel="noopener"
+            class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+            >Creative Commons Attribution 4.0 International License (CC BY 4.0)</a
+          >. The RNP software itself is open-source and distributed under the permissive licenses
+          specified in its{' '}
+          <a
+            href="https://github.com/rnpgp/rnp"
+            rel="noopener"
+            class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+            >GitHub repository</a
+          >.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="font-sans text-2xl font-bold text-foreground">Disclaimer</h2>
+        <p class="mt-4">
+          The information and software referenced on this site are provided "as is", without
+          warranty of any kind, express or implied. Ribose Group Inc. is not liable for any damages
+          arising from the use of this website or the software described herein.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="font-sans text-2xl font-bold text-foreground">Corporate terms &amp; contact</h2>
+        <p class="mt-4">
+          For Ribose's general terms of service, please see{' '}
+          <a
+            href="https://www.ribose.com/tos"
+            rel="noopener"
+            class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+            >ribose.com/tos</a
+          >. Questions may be directed to{' '}
+          <a
+            href="mailto:open.source@ribose.com"
+            class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+            >open.source@ribose.com</a
+          >.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,79 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+---
+
+<BaseLayout title="Privacy Policy" description="Privacy policy for the RNP project website (rnpgp.org).">
+  <PageHero
+    eyebrow="Legal — Privacy"
+    title="Privacy Policy"
+    description="How the RNP project website handles visitor data and privacy."
+  />
+
+  <section class="mx-auto w-full max-w-3xl px-6 py-16 md:py-20">
+    <div class="space-y-10 leading-relaxed text-muted">
+      <div>
+        <h2 class="font-sans text-2xl font-bold text-foreground">Overview</h2>
+        <p class="mt-4">
+          RNP is an open-source project maintained by{' '}
+          <a
+            href="https://www.ribose.com/"
+            class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+            >Ribose</a
+          >. This website (<span class="font-mono text-sm text-foreground">www.rnpgp.org</span>) is a
+          static site hosted on GitHub Pages. We respect your privacy and collect as little data as
+          possible.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="font-sans text-2xl font-bold text-foreground">Data collection &amp; cookies</h2>
+        <p class="mt-4">
+          This site does not use tracking cookies, third-party analytics, or advertising trackers.
+          Your light/dark theme preference is stored locally in your browser via{' '}
+          <code class="font-mono text-sm text-foreground">localStorage</code> and is never
+          transmitted to any server.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="font-sans text-2xl font-bold text-foreground">Hosting &amp; third-party services</h2>
+        <p class="mt-4">
+          Static files are served via GitHub Pages, which may process standard HTTP request logs
+          (such as IP addresses and user agents) in accordance with the{' '}
+          <a
+            href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+            rel="noopener"
+            class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+            >GitHub Privacy Statement</a
+          >. Embedded security report forms on the{' '}
+          <a
+            href="/feedback/"
+            class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+            >Feedback</a
+          >{' '}
+          page are provided via Google Forms and are subject to Google's privacy policy when
+          submitted.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="font-sans text-2xl font-bold text-foreground">Corporate policy &amp; contact</h2>
+        <p class="mt-4">
+          For Ribose's full corporate privacy policy, please see{' '}
+          <a
+            href="https://www.ribose.com/privacy"
+            rel="noopener"
+            class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+            >ribose.com/privacy</a
+          >. If you have questions about privacy on this site, contact{' '}
+          <a
+            href="mailto:open.source@ribose.com"
+            class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+            >open.source@ribose.com</a
+          >.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
