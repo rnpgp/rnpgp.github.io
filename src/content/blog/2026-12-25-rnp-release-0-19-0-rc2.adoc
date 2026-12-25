@@ -1,0 +1,286 @@
+---
+layout: post
+title: "RNP version 0.19.0-rc.2 released"
+categories: release
+authors:
+  - name: Nickolay Olshevsky
+    email: o.nickolay@gmail.com
+    social_links:
+      - https://github.com/ni4
+excerpt: >-
+  RNP 0.19.0-rc.2 ships with post-quantum OpenPGP and version 6 enabled by
+  default, adds PKCS#11 HSM and OpenPGP smartcard support, completes the rnpsop
+  command line, adds the libsopv 1.2 library, and strengthens security across
+  the library.
+---
+
+The second release candidate of RNP 0.19.0, `0.19.0-rc.2`, is now available.
+It supersedes `0.19.0-rc.1` and brings together all the changes developed for
+the 0.19 series since 0.18.1.
+
+This release ships with OpenPGP version 6 (RFC 9580) and post-quantum
+cryptography (RFC 9980) enabled by default, adds PKCS#11 HSM and OpenPGP
+smartcard support, completes the Stateless OpenPGP command line and adds the
+`libsopv` library, strengthens the security defaults and input validation, and
+improves interoperability with GnuPG and other OpenPGP implementations.
+
+The release is available at
+https://github.com/rnpgp/rnp/releases/tag/v0.19.0-rc.2[RNP 0.19.0-rc.2].
+Prebuilt static-library tarballs are provided for Linux (x86_64 and aarch64,
+glibc and musl), macOS (Apple Silicon), and Windows (x86_64), with the Botan
+and OpenSSL backends where supported. Each tarball is accompanied by its
+SHA-256 checksum and CycloneDX and SPDX SBOM manifests. The release carries
+SLSA provenance attestations, and the tarballs and manifests have two detached
+OpenPGP signatures: `.asc` made by the classical signing subkeys and `.pq.asc`
+made by the post-quantum signing key.
+
+This is a release candidate intended for broad testing before the final
+0.19.0 release. Please try it and report any issues at
+https://github.com/rnpgp/rnp/issues[github.com/rnpgp/rnp].
+
+== Post-quantum OpenPGP and version 6 by default
+
+OpenPGP version 6 (RFC 9580) and post-quantum cryptography (RFC 9980) are now
+enabled by default:
+
+* Version 6 keys and signatures, version 2 SEIPD messages, and SEIPD v2
+  padding are enabled by default where the backend and the recipients support
+  them. Secret key protection and password-based encryption can use Argon2 S2K
+  and AEAD.
+* GCM (AEAD algorithm ID 3) is available for message encryption and
+  decryption on both backends, with OCB remaining the default AEAD algorithm.
+* Post-quantum support (`ENABLE_PQC=Auto`) turns on when the crypto backend
+  provides the algorithms: Botan 3.10+ with the required modules, or
+  OpenSSL 3.5+.
+* The RFC 9980 ML-KEM, ML-DSA, and SLH-DSA composites are supported, along
+  with the NIST and Brainpool composites of
+  https://datatracker.ietf.org/doc/draft-ietf-openpgp-nist-bp-comp/[draft-ietf-openpgp-nist-bp-comp]
+  (algorithm identifiers 37 to 44), and the standalone Ed448 and X448
+  algorithms.
+* Signatures on signed-and-encrypted messages carry the Intended Recipient
+  Fingerprint subpacket, and version 6 armor omits the CRC24 footer as RFC 9580
+  requires.
+* The OpenSSL backend now implements the crypto-refresh and post-quantum
+  algorithms, and adds SM2, SM3 and SM4 support alongside Botan. Crypto-refresh
+  requires Botan 3.6+ or OpenSSL 3.x; PQC requires Botan 3.10+ or OpenSSL 3.5+.
+* Provisional public-key algorithm identifiers 105 to 119, used by rnp 0.18.x
+  while the post-quantum specifications were drafts, are recognized and
+  reported with their 0.19.0 replacements.
+
+== PKCS#11 HSM and OpenPGP smartcard support
+
+=== PKCS#11 HSM keys
+
+RNP can bind keys to PKCS#11 token objects with `rnp_key_set_pkcs11()` and
+delegate RSA, ECDSA and EdDSA signing, as well as RSA and ECDH PKESK
+decryption, to the token through a runtime-loaded PKCS#11 module configured
+with `rnp_ffi_set_pkcs11_module()`. The new `rnp_key_is_on_pkcs11()` and
+`rnp_key_get_pkcs11_info()` calls query the binding.
+
+=== OpenPGP smartcards
+
+RNP now supports OpenPGP smartcards over PC/SC: card-backed signing,
+certification, expiration updates, revocation and decryption with smartcard
+stub keys, along with the `rnp_token_*` management API for card status, PINs,
+KDF, reset and erase, and on-card key generation and import. The card
+algorithm attributes are exposed as raw data, and an extensible
+algorithm-handler registry leaves room for future card algorithms.
+
+== rnpsop and libsopv
+
+`rnpsop` gains the remaining Stateless OpenPGP subcommands, including
+`armor`, `dearmor`, `inline-detach`, `sign`, `inline-sign`, `encrypt`,
+`decrypt`, `generate-key`, `revoke-key`, `certify-userid`, `merge-certs`,
+`change-key-password`, `extract-cert`, `validate-userid`, and `update-key`.
+
+* Key generation profiles include `rfc4880` (aliases `default` and
+  `compatibility`), `rfc9580` (alias `performance`), and `rfc9980` (alias
+  `security`), with the user ID optional as permitted for version 6 keys.
+* Encryption and decryption support session-key stashing
+  (`--session-key-out` and `--with-session-key`), encrypt-and-sign, and
+  decryption-time signature verification.
+* `update-key` refreshes expiration dates on keys nearing expiry and upgrades
+  weak self-signature hashes.
+* `libsopv` (`ENABLE_SOPV`, on by default) is a shared library implementing
+  the verification-only Stateless OpenPGP C API from `sopv.h`, version 1.2
+  with `validate-userid` and Identity Equivalence Sets. Target certificates
+  are supplied through the `sop_op_validate_userid_add_certs()` extension,
+  since the published SOPv 1.2 API has no setter for them. The library is
+  built from the librnp objects without depending on `librnp.so`.
+
+== Security profile and safer defaults
+
+The security profile is now action-aware, with `RNP_SECURITY_SIGN_KEY`,
+`RNP_SECURITY_SIGN_DATA`, `RNP_SECURITY_ENCRYPT`, `RNP_SECURITY_DECRYPT` and
+`RNP_SECURITY_GENERATE_KEY` flags allowing rules to differ between encryption
+and decryption and between signing and verification.
+
+* Legacy PKCS#1 v1.5 public-key encryption (RSA and ElGamal PKESK packets) is
+  rejected by default for new encryption following RFC 9580, while decryption
+  of existing messages remains available. Modern encryption subkeys are
+  selected automatically; explicit opt-in is available through
+  `rnp --allow-legacy-encryption`, `rnp_add_security_rule()`, or the
+  `rnpsop` compatibility profile.
+* The deprecated 64-bit block ciphers (CAST5, 3DES, IDEA, BLOWFISH) are scoped
+  to encryption, with decryption of existing data permitted except where the
+  FIPS profile disables the algorithm. SHA-1 signature generation is
+  controlled by explicit signing rules.
+* The `ENABLE_FIPS_MODE` build option tightens the default security profile to
+  FIPS-approved algorithms on the OpenSSL backend, and the new
+  `rnp_get_security_rule_count()` and `rnp_get_security_rule_at()` calls
+  enumerate the active rules.
+* Obsolete Symmetrically Encrypted Data packets without integrity protection
+  are refused by default, as recommended by RFC 9580; opt in with
+  `--allow-unprotected` or `RNP_VERIFY_ALLOW_UNPROTECTED`.
+
+== Security hardening
+
+This release includes an extensive set of security fixes, described in detail
+in the release notes:
+
+* AEAD plaintext is released only after the authentication tag of its chunk
+  is verified, and chunk allocation and chunk-size handling are bounded.
+* Public-key session keys are validated during decryption, including empty
+  keys, ECDH padding lengths, ElGamal prime sizes, X448 key lengths, and the
+  removal of the legacy CFB quick-check oracle on MDC-protected data.
+* Signature and key validation honour only revocations and bindings made by
+  authorised signers, prioritise compromised revocations, require the
+  back-signature of signing subkeys, honour the critical bit only in hashed
+  subpackets, and re-sign only verified self-signatures when updating
+  expiration.
+* Resource limits now bound untrusted input: decompressed data is limited to
+  16 GiB by default (adjustable per operation with
+  `rnp_op_verify_set_output_limit()`) and decompressed data and packet counts
+  are capped during dumping. Several integer overflow and out-of-bounds reads
+  in packet parsing were fixed.
+* Secret key material is kept in secure memory and scrubbed through the
+  backend's secure allocator on release.
+* On Windows, `rnp` and `rnpkeys` verify the signatures of DLLs loaded from
+  their own directory at startup.
+* Canonical text signatures (type 0x01) now convert only LF and CRLF line
+  endings to CRLF, so texts differing only in CR runs are no longer treated as
+  the same signed document.
+
+== Command line, FFI and interoperability
+
+* `rnp`, `rnpkeys` and `rnpsop` now share one command and option definition
+  table and parser. Help output and man-page option summaries are generated
+  from the shared definitions, and the exit-code mapping is documented in the
+  man pages.
+* Add `rnp --capabilities`, a machine-readable JSON report of the algorithms
+  known to rnp and their availability, policy status, and security levels,
+  generated from a new single-source algorithm registry.
+* Add `rnp --sign --text` for canonical text document signatures and
+  `rnpkeys --export-autocrypt-key` for Autocrypt-compatible key export.
+* Add photo ID support: `rnp_key_add_photo()`, `rnp_uid_get_photo()`,
+  `rnpkeys --edit-key --add-photo`, and `rnpkeys --showphoto`.
+* Add `rnp_log_set_fd()` and `rnp_log_set_callback()` to route diagnostic log
+  output to a file descriptor or callback.
+* Restore GnuPG interoperability of KBX version 2 PGP blobs for version 5 and
+  6 keys with 32-byte fingerprints, and make keyrings saved by earlier versions
+  readable again so affected keys can be recovered.
+* Other FFI additions include `rnp_key_protect_ex()` with explicit S2K
+  parameters (including Argon2 and AEAD), entropy encoding and backup archive
+  building blocks, and session-key accessors for encrypt and verify operations.
+* Command-line fixes include tilde expansion in `--homedir`, output written
+  through a temporary file and renamed on success, UTF-8 output on the Windows
+  console, a real writable-home check on Windows, shared option validation
+  across the tools, and no empty-keyring notice during
+  `rnpkeys --generate-key`.
+* Build and packaging improvements: the json-c dependency is replaced by the
+  vendored nlohmann/json header, `ENABLE_G10=Off` excludes the G10 key store
+  and its `sexpp` dependency, BZip2 is optional, and installed libraries can
+  be consumed through `find_package(rnp)` and pkg-config with transitive
+  dependencies resolved automatically.
+
+== Packaging, release engineering and CI
+
+* Prebuilt static-library tarballs are built against Botan 3.14.1 and OpenSSL
+  3.6.5 and published unsigned, then signed locally by the release officer with
+  `ci/release-sign.sh`, which verifies the per-file checksums and signing
+  binaries, refuses missing signer classes or near-expiry keys, and attaches
+  both the classical and post-quantum signatures.
+* Release artifacts include SBOM manifests and SLSA provenance attestations,
+  with an automated tag-triggered release workflow and a monthly key-lifecycle
+  check.
+* CI coverage expanded to ARM Linux, Alpine, Windows 2025 and Windows ARM64,
+  macOS 26, Android and OpenHarmony cross-compiles, secondary Linux
+  architectures (riscv64, ppc64le, s390x, armv7, i686), MemorySanitizer, and
+  additional fuzzing targets.
+* Compatibility fixes cover Botan 4, minimized Botan module sets, LibreSSL,
+  GNU/Hurd, reproducible builds, staged installations, and FetchContent and
+  `add_subdirectory` consumers.
+
+== Contributors
+
+RNP 0.19.0-rc.2 is the work of 48 contributors who opened pull requests,
+reported issues, or both. Thank you to everyone who helped make this release
+possible.
+
+=== Pull request authors
+
+https://github.com/antonsviridenko[@antonsviridenko],
+https://github.com/arthurscchan[@arthurscchan],
+https://github.com/computerquip-work[@computerquip-work],
+https://github.com/danish293[@danish293],
+https://github.com/desvxx[@desvxx],
+https://github.com/dkg[@dkg],
+https://github.com/follow39[@follow39],
+https://github.com/G10h4ck[@G10h4ck],
+https://github.com/jolavillette[@jolavillette],
+https://github.com/kaie[@kaie],
+https://github.com/kwkwan[@kwkwan],
+https://github.com/MakerYuichi[@MakerYuichi],
+https://github.com/metsw24-max[@metsw24-max],
+https://github.com/ni4[@ni4],
+https://github.com/Passw[@Passw],
+https://github.com/r404r[@r404r],
+https://github.com/tachalorah[@tachalorah],
+https://github.com/TJ-91[@TJ-91]
+
+=== Issue reporters
+
+https://github.com/afldl[@afldl],
+https://github.com/andreasstieger[@andreasstieger],
+https://github.com/andrey-utkin[@andrey-utkin],
+https://github.com/antonsviridenko[@antonsviridenko],
+https://github.com/barracuda156[@barracuda156],
+https://github.com/bmwiedemann[@bmwiedemann],
+https://github.com/computerquip-work[@computerquip-work],
+https://github.com/dbear496[@dbear496],
+https://github.com/dewyatt[@dewyatt],
+https://github.com/dkg[@dkg],
+https://github.com/eli-schwartz[@eli-schwartz],
+https://github.com/falko-strenzke[@falko-strenzke],
+https://github.com/hoangtrongbinh1111[@hoangtrongbinh1111],
+https://github.com/ignita[@ignita],
+https://github.com/jolavillette[@jolavillette],
+https://github.com/juippis[@juippis],
+https://github.com/kaie[@kaie],
+https://github.com/konimex[@konimex],
+https://github.com/kriskwiatkowski[@kriskwiatkowski],
+https://github.com/leder11011[@leder11011],
+https://github.com/maxirmx[@maxirmx],
+https://github.com/misja[@misja],
+https://github.com/ni4[@ni4],
+https://github.com/numberwitch[@numberwitch],
+https://github.com/nwalfield[@nwalfield],
+https://github.com/remicollet[@remicollet],
+https://github.com/ribose-jeffreylau[@ribose-jeffreylau],
+https://github.com/RootLUG[@RootLUG],
+https://github.com/rrrooommmaaa[@rrrooommmaaa],
+https://github.com/shemeshg[@shemeshg],
+https://github.com/smarek[@smarek],
+https://github.com/strogonoff[@strogonoff],
+https://github.com/teythoon[@teythoon],
+https://github.com/theidexisted[@theidexisted],
+https://github.com/tigernero79[@tigernero79],
+https://github.com/TJ-91[@TJ-91],
+https://github.com/zoursheilles[@zoursheilles]
+
+Many of them appear in both lists. We are grateful for every report, test, and
+patch, whether the contribution was a one-line fix, a large feature, or a
+detailed issue report.
+
+For detailed technical information and the complete list of changes, please
+visit the https://github.com/rnpgp/rnp/releases/tag/v0.19.0-rc.2[release page].
