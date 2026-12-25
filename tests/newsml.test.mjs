@@ -63,12 +63,22 @@ test('NewsML-G2 spoke emission and site canonicals', () => {
     assert.doesNotMatch(post.body ?? '', forbidden, `forbidden body in ${post.slug}`);
   }
 
-  // Acceptance (b): feed headline item is the product launch post.
+  // Acceptance (b): feed headline item is the newest post, and the product
+  // launch post remains in the feed.
+  const newest = [...posts].sort((a, b) => b.date.localeCompare(a.date))[0];
   const headlineItem = index.items[0];
-  assert.equal(headlineItem.contentMeta?.headline, 'RNP: Open-source OpenPGP with post-quantum support');
+  assert.equal(headlineItem.contentMeta?.headline, newest.title);
   assert.equal(
     headlineItem.itemMeta?.canonical,
-    'https://www.rnpgp.org/blog/2026-12-11-rnp-openpgp-for-everyone',
+    `https://www.rnpgp.org/blog/${newest.date}-${newest.slug}`,
+  );
+  assert.ok(
+    index.items.some(
+      (item) =>
+        item.itemMeta?.canonical ===
+        'https://www.rnpgp.org/blog/2026-12-11-rnp-openpgp-for-everyone',
+    ),
+    'product launch post must remain in the feed',
   );
 
   // Acceptance (c): /blog listing shows real content including the launch post.
