@@ -11,7 +11,7 @@
  */
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 
 const BASE = process.argv[2] ?? 'http://localhost:4325';
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -264,15 +264,21 @@ await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Esca
 await sleep(300);
 
 /* ---------- BLOG ---------- */
+const blogDir = 'src/content/blog';
+const blogPosts = readdirSync(blogDir).filter((file) => file.endsWith('.adoc'));
+const blogCount = blogPosts.length;
+const newsCount = blogPosts.filter((file) =>
+  /^categories:.*\bnews\b/m.test(readFileSync(`${blogDir}/${file}`, 'utf8')),
+).length;
 await navigate(`${BASE}/blog/`);
 await evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent.trim().toLowerCase() === 'news')?.click()`);
 await sleep(400);
 const newsRows = await evaluate(`document.querySelectorAll('main a[href^="/blog/"]').length`);
-check('blog: category filter "news" shows exactly the LibrePGP post', newsRows === 1, `${newsRows} row(s)`);
+check('blog: category filter "news" shows the news posts', newsRows === newsCount, `${newsRows} row(s), expected ${newsCount}`);
 await evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent.trim().toLowerCase() === 'all')?.click()`);
 await sleep(400);
 const allRows = await evaluate(`document.querySelectorAll('main a[href^="/blog/"]').length`);
-check('blog: "All" shows every post', allRows === 19, `${allRows} row(s)`);
+check('blog: "All" shows every post', allRows === blogCount, `${allRows} row(s), expected ${blogCount}`);
 
 /* ---------- BLOG POST ---------- */
 await navigate(`${BASE}/blog/2025-11-20-rnp-release-0-18-1/`);
