@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "RNP version 0.19.0-rc.2 released"
+title: "RNP 0.19.0-rc.2: post-quantum OpenPGP, HSMs and smartcards"
 categories: release
 authors:
   - name: Nickolay Olshevsky
@@ -18,12 +18,6 @@ The second release candidate of RNP 0.19.0, `0.19.0-rc.2`, is now available.
 It supersedes `0.19.0-rc.1` and brings together all the changes developed for
 the 0.19 series since 0.18.1.
 
-This release ships with OpenPGP version 6 (RFC 9580) and post-quantum
-cryptography (RFC 9980) enabled by default, adds PKCS#11 HSM and OpenPGP
-smartcard support, completes the Stateless OpenPGP command line and adds the
-`libsopv` library, strengthens the security defaults and input validation, and
-improves interoperability with GnuPG and other OpenPGP implementations.
-
 The release is available at
 https://github.com/rnpgp/rnp/releases/tag/v0.19.0-rc.2[RNP 0.19.0-rc.2].
 Prebuilt static-library tarballs are provided for Linux (x86_64 and aarch64,
@@ -37,6 +31,133 @@ made by the post-quantum signing key.
 This is a release candidate intended for broad testing before the final
 0.19.0 release. Please try it and report any issues at
 https://github.com/rnpgp/rnp/issues[github.com/rnpgp/rnp].
+
+== At a glance
+
+[cols="1,1",grid="rows"]
+|===
+a|
+*Post-quantum OpenPGP by default*
+
+Version 6 keys and signatures (RFC 9580), RFC 9980 ML-KEM, ML-DSA and
+SLH-DSA composites, SEIPD v2 padding, Argon2 S2K and AEAD.
+
+a|
+*Keys in HSMs and on smartcards*
+
+PKCS#11 token objects for signing and decryption, and OpenPGP smartcards
+over PC/SC, including on-card key generation.
+
+a|
+*Complete Stateless OpenPGP*
+
+`rnpsop` now covers the full command set, and `libsopv` implements the
+verification-only SOP C API version 1.2.
+
+a|
+*Safer defaults*
+
+An action-aware security profile, with legacy PKCS#1 v1.5 encryption and
+unprotected SEIPD rejected by default.
+
+a|
+*Both crypto backends*
+
+Post-quantum cryptography on Botan 3.10+ and OpenSSL 3.5+, GCM alongside
+OCB, and SM2, SM3 and SM4 on OpenSSL.
+
+a|
+*Verifiable, attested artifacts*
+
+Static-library tarballs with SBOMs, SLSA provenance and both classical and
+post-quantum OpenPGP signatures.
+
+|===
+
+== What changed since 0.18.1
+
+[cols="1,1,1",options="header"]
+|===
+| Capability | 0.18.1 | 0.19.0-rc.2
+
+| OpenPGP version 6 (RFC 9580)
+| Partial, opt-in
+| Enabled by default
+
+| Post-quantum algorithms
+| Draft composites under provisional identifiers 105 to 119, Botan only
+| RFC 9980 composites (identifiers 30 to 36) and NIST/Brainpool draft composites (37 to 44), enabled by default when the backend supports them
+
+| PKCS#11 HSM keys
+| Not supported
+| Binding, signing and decryption through runtime-loaded modules
+
+| OpenPGP smartcards
+| Not supported
+| PC/SC signing, decryption, management and on-card key generation
+
+| Stateless OpenPGP CLI
+| Not available
+| Complete `rnpsop` command set
+
+| Verification-only SOP library
+| Not available
+| `libsopv` 1.2 with `validate-userid`
+
+| AEAD algorithms
+| OCB
+| OCB (default) and GCM
+
+| SM2, SM3 and SM4
+| Botan only
+| Botan and OpenSSL 3.x
+
+| Security profile
+| One rule set
+| Action-aware signing, encryption, decryption and key generation rules
+
+| PKCS#1 v1.5 encryption
+| Allowed
+| Rejected for new encryption by default
+
+| Integrity-unprotected SEIPD
+| Accepted
+| Refused by default
+
+| Algorithm inventory
+| No machine-readable report
+| `rnp --capabilities` JSON from a single algorithm registry
+
+| Build dependencies
+| json-c required
+| Vendored nlohmann/json; BZip2 optional; G10 key store optional
+|===
+
+== Upgrading from 0.18.x
+
+[WARNING]
+====
+RNP 0.19.0 changes several defaults. Existing keys and messages remain
+readable, but some new operations now need an explicit opt-in:
+
+* Legacy PKCS#1 v1.5 public-key encryption (RSA and ElGamal PKESK) is
+  rejected for new encryption. Pass `--allow-legacy-encryption` to `rnp`,
+  use `--profile=compatibility` with `rnpsop`, or add a rule with
+  `rnp_add_security_rule()`.
+* Symmetrically Encrypted Data packets without integrity protection are
+  refused. Opt in with `--allow-unprotected` or
+  `RNP_VERIFY_ALLOW_UNPROTECTED`.
+* The deprecated 64-bit block ciphers (CAST5, 3DES, IDEA and BLOWFISH) are
+  limited to decryption, and SHA-1 signature generation is controlled by
+  explicit signing rules.
+* Post-quantum keys created with the provisional algorithm identifiers 105
+  to 119 used by rnp 0.18.x cannot be read and must be generated again; see
+  the
+  https://github.com/rnpgp/rnp/blob/main/docs/crypto-backends.adoc[crypto backends documentation].
+* Text signatures (type 0x01) now canonicalise only LF and CRLF line
+  endings, so signatures created by older implementations that collapsed
+  repeated carriage returns no longer verify.
+====
 
 == Post-quantum OpenPGP and version 6 by default
 
@@ -67,6 +188,24 @@ enabled by default:
   while the post-quantum specifications were drafts, are recognized and
   reported with their 0.19.0 replacements.
 
+Generate a post-quantum certificate with a post-quantum encryption subkey from
+the command line:
+
+[source,shell]
+----
+rnpkeys --homedir ~/.rnp --generate-key \
+  --userid "Alice <alice@example.org>" \
+  --alg ML-DSA-65+ED25519 --sub-alg ML-KEM-768+X25519
+----
+
+To see which algorithms a build knows, whether the backend provides them, and
+how the security policy classifies them:
+
+[source,shell]
+----
+rnp --capabilities
+----
+
 == PKCS#11 HSM and OpenPGP smartcard support
 
 === PKCS#11 HSM keys
@@ -74,8 +213,24 @@ enabled by default:
 RNP can bind keys to PKCS#11 token objects with `rnp_key_set_pkcs11()` and
 delegate RSA, ECDSA and EdDSA signing, as well as RSA and ECDH PKESK
 decryption, to the token through a runtime-loaded PKCS#11 module configured
-with `rnp_ffi_set_pkcs11_module()`. The new `rnp_key_is_on_pkcs11()` and
-`rnp_key_get_pkcs11_info()` calls query the binding.
+with `rnp_ffi_set_pkcs11_module()`. The private key material stays in the HSM.
+
+[source,c]
+----
+rnp_ffi_t ffi;
+rnp_ffi_create(&ffi, "GPG", "GPG");
+
+/* Load the PKCS#11 module that talks to the HSM. */
+rnp_ffi_set_pkcs11_module(ffi, "/usr/lib/pkcs11/opensc-pkcs11.so");
+
+/* Bind a key to a token object; signing now runs on the token. */
+rnp_key_handle_t key;
+rnp_locate_key(ffi, "userid", "Alice <alice@example.org>", &key);
+rnp_key_set_pkcs11(key, "pkcs11:token=HSM1;object=alice-signing;id=%01");
+----
+
+The new `rnp_key_is_on_pkcs11()` and `rnp_key_get_pkcs11_info()` calls query
+the binding.
 
 === OpenPGP smartcards
 
@@ -92,6 +247,23 @@ algorithm-handler registry leaves room for future card algorithms.
 `armor`, `dearmor`, `inline-detach`, `sign`, `inline-sign`, `encrypt`,
 `decrypt`, `generate-key`, `revoke-key`, `certify-userid`, `merge-certs`,
 `change-key-password`, `extract-cert`, `validate-userid`, and `update-key`.
+
+[source,shell]
+----
+# A version 6 post-quantum certificate; the user ID is optional for v6
+rnpsop generate-key --profile=rfc9980 "Alice <alice@example.org>" > alice.tsk
+rnpsop extract-cert alice.tsk > alice.cert
+
+# Encrypt and sign in one pass
+rnpsop encrypt --sign-with=alice.tsk \
+  --with-key-password=@ENV:KEY_PASSWORD -- alice.cert \
+  < message.txt > message.asc
+
+# Decrypt and verify
+rnpsop decrypt --with-key-password=@ENV:KEY_PASSWORD \
+  --verifications-out=verifications.txt -- alice.tsk \
+  < message.asc > message.txt
+----
 
 * Key generation profiles include `rfc4880` (aliases `default` and
   `compatibility`), `rfc9580` (alias `performance`), and `rfc9980` (alias
@@ -213,70 +385,94 @@ in the release notes:
 
 == Contributors
 
-RNP 0.19.0-rc.2 is the work of 48 contributors who opened pull requests,
-reported issues, or both. Thank you to everyone who helped make this release
-possible.
+RNP 0.19.0-rc.2 is the work of 48 contributors: 18 people opened pull
+requests, 37 reported issues, and 7 did both. Thank you to everyone who helped
+make this release possible.
 
 === Pull request authors
 
-https://github.com/antonsviridenko[@antonsviridenko],
-https://github.com/arthurscchan[@arthurscchan],
-https://github.com/computerquip-work[@computerquip-work],
-https://github.com/danish293[@danish293],
-https://github.com/desvxx[@desvxx],
-https://github.com/dkg[@dkg],
-https://github.com/follow39[@follow39],
-https://github.com/G10h4ck[@G10h4ck],
-https://github.com/jolavillette[@jolavillette],
-https://github.com/kaie[@kaie],
-https://github.com/kwkwan[@kwkwan],
-https://github.com/MakerYuichi[@MakerYuichi],
-https://github.com/metsw24-max[@metsw24-max],
-https://github.com/ni4[@ni4],
-https://github.com/Passw[@Passw],
-https://github.com/r404r[@r404r],
-https://github.com/tachalorah[@tachalorah],
-https://github.com/TJ-91[@TJ-91]
+[cols="1,1,1",grid="rows"]
+|===
+| https://github.com/antonsviridenko[@antonsviridenko]
+| https://github.com/arthurscchan[@arthurscchan]
+| https://github.com/computerquip-work[@computerquip-work]
+
+| https://github.com/danish293[@danish293]
+| https://github.com/desvxx[@desvxx]
+| https://github.com/dkg[@dkg]
+
+| https://github.com/follow39[@follow39]
+| https://github.com/G10h4ck[@G10h4ck]
+| https://github.com/jolavillette[@jolavillette]
+
+| https://github.com/kaie[@kaie]
+| https://github.com/kwkwan[@kwkwan]
+| https://github.com/MakerYuichi[@MakerYuichi]
+
+| https://github.com/metsw24-max[@metsw24-max]
+| https://github.com/ni4[@ni4]
+| https://github.com/Passw[@Passw]
+
+| https://github.com/r404r[@r404r]
+| https://github.com/tachalorah[@tachalorah]
+| https://github.com/TJ-91[@TJ-91]
+|===
 
 === Issue reporters
 
-https://github.com/afldl[@afldl],
-https://github.com/andreasstieger[@andreasstieger],
-https://github.com/andrey-utkin[@andrey-utkin],
-https://github.com/antonsviridenko[@antonsviridenko],
-https://github.com/barracuda156[@barracuda156],
-https://github.com/bmwiedemann[@bmwiedemann],
-https://github.com/computerquip-work[@computerquip-work],
-https://github.com/dbear496[@dbear496],
-https://github.com/dewyatt[@dewyatt],
-https://github.com/dkg[@dkg],
-https://github.com/eli-schwartz[@eli-schwartz],
-https://github.com/falko-strenzke[@falko-strenzke],
-https://github.com/hoangtrongbinh1111[@hoangtrongbinh1111],
-https://github.com/ignita[@ignita],
-https://github.com/jolavillette[@jolavillette],
-https://github.com/juippis[@juippis],
-https://github.com/kaie[@kaie],
-https://github.com/konimex[@konimex],
-https://github.com/kriskwiatkowski[@kriskwiatkowski],
-https://github.com/leder11011[@leder11011],
-https://github.com/maxirmx[@maxirmx],
-https://github.com/misja[@misja],
-https://github.com/ni4[@ni4],
-https://github.com/numberwitch[@numberwitch],
-https://github.com/nwalfield[@nwalfield],
-https://github.com/remicollet[@remicollet],
-https://github.com/ribose-jeffreylau[@ribose-jeffreylau],
-https://github.com/RootLUG[@RootLUG],
-https://github.com/rrrooommmaaa[@rrrooommmaaa],
-https://github.com/shemeshg[@shemeshg],
-https://github.com/smarek[@smarek],
-https://github.com/strogonoff[@strogonoff],
-https://github.com/teythoon[@teythoon],
-https://github.com/theidexisted[@theidexisted],
-https://github.com/tigernero79[@tigernero79],
-https://github.com/TJ-91[@TJ-91],
-https://github.com/zoursheilles[@zoursheilles]
+[cols="1,1,1",grid="rows"]
+|===
+| https://github.com/afldl[@afldl]
+| https://github.com/andreasstieger[@andreasstieger]
+| https://github.com/andrey-utkin[@andrey-utkin]
+
+| https://github.com/antonsviridenko[@antonsviridenko]
+| https://github.com/barracuda156[@barracuda156]
+| https://github.com/bmwiedemann[@bmwiedemann]
+
+| https://github.com/computerquip-work[@computerquip-work]
+| https://github.com/dbear496[@dbear496]
+| https://github.com/dewyatt[@dewyatt]
+
+| https://github.com/dkg[@dkg]
+| https://github.com/eli-schwartz[@eli-schwartz]
+| https://github.com/falko-strenzke[@falko-strenzke]
+
+| https://github.com/hoangtrongbinh1111[@hoangtrongbinh1111]
+| https://github.com/ignita[@ignita]
+| https://github.com/jolavillette[@jolavillette]
+
+| https://github.com/juippis[@juippis]
+| https://github.com/kaie[@kaie]
+| https://github.com/konimex[@konimex]
+
+| https://github.com/kriskwiatkowski[@kriskwiatkowski]
+| https://github.com/leder11011[@leder11011]
+| https://github.com/maxirmx[@maxirmx]
+
+| https://github.com/misja[@misja]
+| https://github.com/ni4[@ni4]
+| https://github.com/numberwitch[@numberwitch]
+
+| https://github.com/nwalfield[@nwalfield]
+| https://github.com/remicollet[@remicollet]
+| https://github.com/ribose-jeffreylau[@ribose-jeffreylau]
+
+| https://github.com/RootLUG[@RootLUG]
+| https://github.com/rrrooommmaaa[@rrrooommmaaa]
+| https://github.com/shemeshg[@shemeshg]
+
+| https://github.com/smarek[@smarek]
+| https://github.com/strogonoff[@strogonoff]
+| https://github.com/teythoon[@teythoon]
+
+| https://github.com/theidexisted[@theidexisted]
+| https://github.com/tigernero79[@tigernero79]
+| https://github.com/TJ-91[@TJ-91]
+
+| https://github.com/zoursheilles[@zoursheilles]
+| |
+|===
 
 Many of them appear in both lists. We are grateful for every report, test, and
 patch, whether the contribution was a one-line fix, a large feature, or a
