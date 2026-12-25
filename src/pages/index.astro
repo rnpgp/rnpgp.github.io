@@ -9,9 +9,9 @@ import FingerprintPlayground from '../components/vue/FingerprintPlayground.vue';
 import InstallTabs from '../components/vue/InstallTabs.vue';
 import Reveal from '../components/vue/Reveal.vue';
 import { tagLabel } from '../lib/tags';
-import { getLatestRelease } from '../lib/github';
+import { getLatestReleases } from '../lib/github';
 
-const release = await getLatestRelease();
+const { latest, stable } = await getLatestReleases();
 
 const products = (await getCollection('software')).sort(
   (a, b) => (a.data.feature_with_priority ?? 99) - (b.data.feature_with_priority ?? 99),
@@ -26,8 +26,6 @@ const advisory = (await getCollection('advisories')).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
 )[0];
 const manpages = (await getCollection('manpages')).sort((a, b) => a.id.localeCompare(b.id));
-
-const releaseDate = release.publishedAt.slice(0, 10);
 ---
 
 <BaseLayout
@@ -78,12 +76,30 @@ const releaseDate = release.publishedAt.slice(0, 10);
               Get Thunderbird
             </a>
             <a href="/contribute/" class="btn btn-outline-white">Contribute</a>
+          </div>
+          <div
+            class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-sm text-white/85"
+          >
             <a
-              href={release.url}
-              class="group inline-flex items-center gap-2 font-mono text-sm text-white/75 transition-colors hover:text-white"
+              href={latest.url}
+              class="group inline-flex max-w-full items-center gap-2 transition-colors hover:text-white"
             >
-              <span class="inline-block h-1.5 w-1.5 rounded-full bg-gold"></span>
-              Latest: {release.tag} · {releaseDate}
+              <span
+                class="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-gold"
+                aria-hidden="true"></span>
+              <span>Latest: {latest.tag} · {latest.publishedAt}</span>
+              <span class="transition-transform group-hover:translate-x-0.5" aria-hidden="true"
+                >→</span
+              >
+            </a>
+            <a
+              href={stable.url}
+              class="group inline-flex max-w-full items-center gap-2 transition-colors hover:text-white"
+            >
+              <span
+                class="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-teal ring-1 ring-white/40"
+                aria-hidden="true"></span>
+              <span>Latest stable: {stable.tag} · {stable.publishedAt}</span>
               <span class="transition-transform group-hover:translate-x-0.5" aria-hidden="true"
                 >→</span
               >

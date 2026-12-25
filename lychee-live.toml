@@ -16,6 +16,8 @@ exclude = [
   '^https://docs\.redhat\.com/',
   # Cirrus CI blocks non-browser TLS clients.
   '^https://cirrus-ci\.com/',
+  # BusinessWire (Akamai) bot-blocks link checkers with 403 / HTTP/2 errors.
+  '^https://www\.businesswire\.com/',
 ]
 
 # Be gentle with GitHub Pages — full-concurrency crawls get throttled (503).
