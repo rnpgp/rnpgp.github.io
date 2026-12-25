@@ -33,7 +33,8 @@ website.
 - `src/lib/asciidoc.ts` — Asciidoctor.js wrapper + the custom content-layer
   loader (`adocLoader`) that renders `.adoc` → HTML and stores it as
   `rendered.html`, so entries work with `render(entry)` / `<Content />`.
-- `src/lib/github.ts` — build-time "latest release" fetch with pinned fallback.
+- `src/lib/github.ts` — build-time latest (including prereleases) and latest
+  stable release fetch with pinned fallbacks.
 - `src/lib/tags.ts` — namespaced tag labels (`writtenin:C++` → "Written in C++").
 - `src/content/blog/*.adoc` — blog posts, one `YYYY-MM-DD-slug.adoc` per post.
   URL: `/blog/<id>/` (id = filename). Front matter: `title`, `date`,
