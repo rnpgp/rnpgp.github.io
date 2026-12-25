@@ -39,7 +39,7 @@ export const FALLBACK_RELEASES: SiteReleases = {
     tag: 'v0.18.1',
     name: 'RNP 0.18.1',
     url: 'https://github.com/rnpgp/rnp/releases/tag/v0.18.1',
-    publishedAt: '2025-11-20',
+    publishedAt: '2025-11-21',
   },
 };
 
