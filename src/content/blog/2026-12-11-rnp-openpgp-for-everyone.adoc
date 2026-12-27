@@ -22,6 +22,10 @@ https://www.ribose.com[Ribose], RNP powers the built-in end-to-end email
 encryption in https://www.thunderbird.net/[Mozilla Thunderbird] and runs across
 Windows, macOS, Linux, and *BSD.
 
+This post is the project in one place: what it implements, how it is put
+together, where it runs, how a release is verified, and how the code behind it
+is checked.
+
 == What RNP does
 
 RNP provides a complete, modern OpenPGP stack designed for speed,
@@ -43,6 +47,251 @@ Command-line tools (`rnp` and `rnpkeys`)::
 Provides fast, scriptable executables for handling OpenPGP files and streams
 (`rnp`) and for generating, inspecting, and maintaining OpenPGP keys across
 keyrings (`rnpkeys`).
+
+== Where RNP came from
+
+RNP is not a wrapper around another OpenPGP implementation. The project README
+puts it plainly: `librnp` is the library used for all OpenPGP functions,
+useful for developers to build against — different from GPGME. RNP originated
+as an attempt to modernize the NetPGP codebase created by Alistair Crooks of
+NetBSD in 2016; it has been heavily rewritten since, and carries minimal if
+any code from the original codebase. That origin explains the shape of the
+project today: the library does the OpenPGP work, and the command-line tools
+are consumers of it, exactly as an embedded application would be.
+
+Versioning follows semantic versioning. The first release was numbered 0.8.0
+to state plainly how complete the project was — or was not — and the output of
+`rnp --version` carries the git hash of the revision a binary was built from,
+generated when CMake runs, so a release tarball and a build from source can be
+told apart. The code is under the BSD 2-Clause license, with the copyright
+held by Ribose; the specifications the project publishes are drafted in the
+open at the IETF.
+
+== What RNP implements
+
+RNP implements the https://datatracker.ietf.org/doc/html/rfc4880[RFC 4880]
+OpenPGP message format — packets, armor, signatures, key material, and the
+algorithm set that deployed implementations actually use — and it supports
+https://www.librepgp.org[LibrePGP], the specification of OpenPGP maintained by
+g10 Code, Ribose and Intevation that keeps twenty years of GnuPG deployment
+experience inside a stable, compatible format.
+
+On top of that base, the current release line implements the crypto-refresh of
+OpenPGP, RFC 9580, and RFC 9980, "Post-Quantum Cryptography in OpenPGP". As of
+https://github.com/rnpgp/rnp/releases/tag/v0.19.0-rc.2[0.19.0-rc.2], version 6
+keys and signatures, version 2 SEIPD messages, Argon2 S2K and AEAD are enabled
+by default where the backend and the recipients support them, together with
+the RFC 9980 ML-KEM, ML-DSA and SLH-DSA composites and the standalone Ed448
+and X448 algorithms. Details of that release are in
+link:/blog/2026-12-25-rnp-release-0-19-0-rc2/[the 0.19.0-rc.2 post]; the
+release line before it is collected in
+link:/blog/2026-12-28-rnp-0-15-to-0-18-1-release-train/[one post covering RNP
+0.15 to 0.18.1].
+
+The algorithm set also reaches beyond the Western default: SM2, SM3 and SM4 —
+the algorithms needed to use OpenPGP in compliance with SCA regulations in
+China — work on both backends, and the project publishes its
+link:/specs/draft-ribose-openpgp-sca/[SCA Extensions for OpenPGP] draft and
+its link:/specs/draft-openpgp-iana-registry-updates/[IANA Registry Updates for
+OpenPGP] draft, both at the IETF.
+
+== Two cryptography backends
+
+RNP does not implement its own primitive arithmetic. It sits on one of two
+cryptography libraries, chosen at build time:
+
+* https://botan.randombit.net[Botan], the backend RNP started with, which
+  provides the broad algorithm set including the post-quantum modules.
+* https://www.openssl.org[OpenSSL], the backend added in RNP 0.16.0, which let
+  RNP build and run on systems where OpenSSL is the primary cryptographic
+  library — and ride its FIPS-validated module and provider architecture.
+
+That second backend changed who can package RNP. A distribution that already
+ships OpenSSL no longer has to justify a second cryptographic dependency, and
+an enterprise platform gets RNP built against the same stack it already
+audits. The releases since have kept both current rather than letting one lag:
+OpenSSL 3.0 support arrived in 0.16.1, Botan 3 in 0.17.1, and the current
+release line needs Botan 3.6+ or OpenSSL 3.x for the crypto-refresh and Botan
+3.10+ or OpenSSL 3.5+ for post-quantum algorithms.
+
+Configure detects what the chosen backend actually provides — GCM support,
+for example, is detected and turned off automatically when the backend lacks
+it — so a build reports its real capabilities instead of assuming them. The
+algorithm set is also a build-time decision: `ENABLE_AEAD`, `ENABLE_SM2`,
+`ENABLE_BRAINPOOL`, `ENABLE_TWOFISH`, `ENABLE_BLOWFISH`, `ENABLE_CAST5`,
+`ENABLE_RIPEMD160` and `ENABLE_IDEA` let a build leave legacy algorithms out
+entirely, and `ENABLE_FIPS_MODE` tightens the default security profile to
+FIPS-approved algorithms on the OpenSSL backend. `rnp --capabilities` prints
+the result as machine-readable JSON: every algorithm the build knows, whether
+the backend provides it, which build gate controls it, how the security policy
+classifies it, and its NIST quantum security level.
+
+== A security profile instead of hard-coded rules
+
+An OpenPGP library is permanently caught between two duties: verify the
+messages people already have, and refuse the cryptography that should no
+longer be trusted. RNP resolves that with a security profile — a rule set an
+application can read and change rather than a constant buried in the code.
+
+The default profile carries dates, not just algorithm names: SHA-1 signatures
+produced after 2019-01-19 are invalid, MD5 signatures produced after
+2012-01-01 are invalid, and SHA-1 key signatures were extended to 2024-01-19
+while data signatures kept the earlier cutoff. Newly generated keys get a
+two-year expiry by default. In the current release line the profile is
+action-aware — `RNP_SECURITY_SIGN_KEY`, `RNP_SECURITY_SIGN_DATA`,
+`RNP_SECURITY_ENCRYPT`, `RNP_SECURITY_DECRYPT` and
+`RNP_SECURITY_GENERATE_KEY` — so a rule can forbid an algorithm for new
+encryption while keeping decryption of existing messages available. Legacy
+PKCS#1 v1.5 public-key encryption is rejected for new messages by default
+following RFC 9580, as are Symmetrically Encrypted Data packets without
+integrity protection; both have explicit opt-ins, because a deployment should
+have to say so.
+
+The API is deliberate rather than implicit: `rnp_add_security_rule()`,
+`rnp_get_security_rule()`, `rnp_remove_security_rule()`, and
+`rnp_get_security_rule_count()` with `rnp_get_security_rule_at()` to enumerate
+what is actually in force.
+
+== Where RNP runs
+
+RNP's flagship deployment is https://www.thunderbird.net/[Mozilla Thunderbird],
+where it performs the end-to-end encryption of email. Mozilla chose RNP as the
+cryptographic core of Thunderbird — the most widely deployed open-source mail
+client — and the library was independently audited by Cure53 under Mozilla's
+Secure Open Source program.
+
+The supported platform list reflects it: Fedora, RHEL/CentOS, Ubuntu, NixOS and
+Nix, Gentoo, FreeBSD, macOS, Windows, Debian, openSUSE Leap and Tumbleweed, and
+SLES. Release assets add prebuilt static-library tarballs for Linux on x86_64
+and aarch64 (glibc and musl), macOS on Apple Silicon, and Windows MSVC on
+x86_64, with the Botan and OpenSSL backends where they are supported.
+
+== The tools on top of the library
+
+Everything RNP ships is a consumer of `librnp`, so the command line and an
+embedded application agree on what a message means:
+
+* `rnp` encrypts, decrypts, signs and verifies files and streams, and dumps
+  packets — `rnp --list-packets`, with `--json` for machine-readable output,
+  is the tool the project itself uses to see what another implementation
+  actually produced.
+* `rnpkeys` generates, inspects and maintains keys: keyrings, subkeys,
+  expiration, revocation, photo IDs, and key editing through `--edit-key`.
+* `rnpsop` implements the Stateless OpenPGP command line, the same interface
+  the `sop` tools speak, so an application or a test suite can drive OpenPGP
+  without learning RNP's own options. In 0.19.0-rc.2 it covers the full
+  command set, with key generation profiles named for the profile they
+  implement: `rfc4880` (aliases `default` and `compatibility`), `rfc9580`
+  (`performance`) and `rfc9980` (`security`).
+* `libsopv` implements the verification-only Stateless OpenPGP C API
+  (`sopv.h`, version 1.2 with `validate-userid`) as a shared library built
+  from the librnp objects without depending on `librnp.so`, for verifiers that
+  should not be able to sign.
+
+== Embedding librnp
+
+`librnp` exposes a C interface, which is what makes the bindings possible:
+link:/software/py-rnp/[Py-RNP] and link:/software/ruby-rnp/[Ruby-RNP] wrap the
+same library rather than reimplementing it, and the
+link:/software/rnp/docs/c-usage/[C API usage documentation] covers using it
+directly. The interface covers the operations an application needs — key
+generation, import and export, encryption, signing, verification, signature
+and certification properties, security rules, logging — and it reports reasons
+rather than bare failure: `rnp_signature_error_count()` and
+`rnp_signature_error_at()` say why a validation failed, and
+`rnp_result_to_string()` turns a result code into a message.
+
+Keys do not have to live in the keyring. RNP can bind a key to a PKCS#11 token
+object with `rnp_key_set_pkcs11()` and delegate RSA, ECDSA and EdDSA signing,
+and RSA and ECDH PKESK decryption, to an HSM through a runtime-loaded module —
+the private key material stays in the token. OpenPGP smartcards work over
+PC/SC, including on-card key generation, with a `rnp_token_*` API for card
+status, PINs, KDF, reset and erase.
+
+== Mail clients and Autocrypt
+
+The mail-client path has its own requirements, and RNP meets them in the
+library rather than in a separate tool. Autocrypt — the convention that puts a
+user's public key in a mail header so two correspondents can encrypt without a
+keyserver — needs a compact, base64-encoded key and a subkey choice that both
+sides agree on. RNP added optional import and export of base64-encoded keys for
+Autocrypt headers in 0.16.1, and the current release line adds
+`rnpkeys --export-autocrypt-key`, which produces an Autocrypt-compatible public
+key through `rnp_key_export_autocrypt()`. When no subkey is specified, that
+call selects up to two encryption subkeys — one traditional and one
+post-quantum (ML-KEM-768+X25519) — following the Autocrypt post-quantum
+proposal, so a single published header keeps working for correspondents on
+either side of the migration.
+
+MIME handling got attention for the same reason: 0.17.1 added MIME mode in
+literal data packets, because in a mail client the interpretation of
+`Content-Type`, multipart messages and line endings decides whether a message
+still verifies after it has been through a mail system.
+
+== Verifying a release
+
+Trust in a cryptographic library starts with knowing that the file you
+downloaded is the file the project built. Every RNP release asset carries a
+SHA-256 checksum and two detached OpenPGP signatures — a classical one (`.asc`)
+made by the classical signing subkeys of the release key, and a post-quantum
+one (`.pq.asc`) made by the post-quantum signing key. The prebuilt tarballs add
+CycloneDX and SPDX SBOM manifests listing librnp, the crypto backend and the
+bundled zlib and bzip2, and the release carries SLSA provenance attestations
+tying each artifact to the workflow run and source revision that built it.
+
+CI builds and publishes the assets unsigned. The release officer then verifies
+every checksum and signs every file locally with `ci/release-sign.sh`, which
+refuses a missing signer class or a signing key near expiry, so the release key
+never reaches continuous integration. A monthly job checks the published key's
+lifecycle. The current release key — a version 6 key with post-quantum
+subkeys — is published on the link:/openpgp-keys/[OpenPGP keys] page, and
+link:/verify/[Verify a release] walks through checking the checksum and both
+signatures in five commands.
+
+== How the code is checked
+
+The testing around RNP is built for the failure modes cryptographic parsers
+actually have — untrusted input, uninitialized memory, and time:
+
+* *Fuzzing.* The in-tree fuzz targets cover packet and armour parsing,
+  signatures, keyrings and encrypt/decrypt round trips, and run on every change
+  for both backends. RNP is also an OSS-Fuzz project. This is not theoretical:
+  the malformed-message hang fixed as CVE-2023-29479 was found by OSS-Fuzz.
+* *MemorySanitizer.* A weekly overnight leg builds the library and the full
+  test suite under MemorySanitizer, to catch reads of uninitialized memory
+  that the other sanitizers cannot see.
+* *Sanitizers across the distribution matrix.* Every distribution in the
+  nightly matrix — Debian, Ubuntu, CentOS, Fedora and RHEL — builds normal and
+  AddressSanitizer/UndefinedBehaviorSanitizer variants of the whole suite.
+* *Static analysis.* CodeQL runs on every change and on a schedule, and the
+  code scanning alerts of the public repository are open to read.
+* *Expiry and time-machine tests.* A time-machine job runs the suite at
+  simulated dates, because key expiry, signature expiry and policy cutoffs are
+  all clock-dependent and a policy with dates in it needs a test with a clock
+  in it.
+* *FIPS mode.* A dedicated job builds with `ENABLE_FIPS_MODE` and tests the
+  tightened profile end to end.
+
+Vulnerability handling is public and dated. Reports go through GitHub private
+vulnerability reporting, `security@rnpgp.org`, or Ribose's security feedback
+form; advisories are published on this site with their CVE records, and
+machine-readable feeds — OSV, GHSA, CSAF 2.0 and OpenVEX — are published for
+downstream scanners. link:/security/[Security and assurance] lists the
+advisories, the supported versions, and the checks behind them.
+
+== The project around the code
+
+RNP is developed in the open at https://github.com/rnpgp[github.com/rnpgp] and
+funded by Ribose, its creator and primary steward. It collaborates closely
+with Mozilla, with g10 Code, and with Intevation. LibrePGP itself is conceived
+and backed by g10 Code, Ribose and Intevation, and RNP helps write the
+standards it implements: its IANA registry and SCA extension drafts are IETF
+documents, and the project's specification pages carry both.
+
+Contributions of every kind are welcome: code, documentation, testing, and
+advocacy. link:/contribute/[Contributing to RNP] is the starting point, and
+questions or feedback reach the project at
+mailto:open.source@ribose.com[open.source@ribose.com].
 
 == Where to get RNP
 
