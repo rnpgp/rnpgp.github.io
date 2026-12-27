@@ -1,0 +1,133 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import SectionHeader from '@/components/SectionHeader.astro';
+import Prose from '@/components/Prose.astro';
+
+// The example follows the newest release; update these together with a release.
+const releaseTag = 'v0.19.0-rc.2';
+const asset = 'rnp-v0.19.0-rc.2-x86_64-unknown-linux-gnu-botan.tar.gz';
+const keyFile =
+  '23D663C894A197250E9E8A4F0530FAAB6619692940B83980EEED19112E4FF254-DD3A84BC33C9B26CC3AFF27A4F6DE2E5555289DC5140278558B54E1C4424B939.asc';
+---
+
+<BaseLayout
+  title="Verify a release"
+  description="How to check the SHA-256 checksum and both detached OpenPGP signatures — classical and post-quantum — of an RNP release asset."
+>
+  <PageHero
+    eyebrow="Security — Verify a release"
+    title="Verify a release"
+    description="Every RNP release asset ships with a SHA-256 checksum, and the tarballs with CycloneDX and SPDX SBOM manifests and SLSA provenance attestations. Each file carries two detached OpenPGP signatures: a classical one and a post-quantum one."
+  />
+
+  <section class="mx-auto w-full max-w-3xl px-6 py-16 md:py-20">
+    <SectionHeader eyebrow="§ 01 — The files" title="What ships next to each asset" />
+    <Prose>
+      <p>
+        For an asset named <code>{asset}</code> the release page lists these companion files:
+      </p>
+      <ul>
+        <li>
+          <code>.sha256</code> — the SHA-256 checksum of the asset, in <code>sha256sum</code>
+          format.
+        </li>
+        <li>
+          <code>.asc</code> — the detached OpenPGP signature made by the classical signing
+          subkeys of the release key.
+        </li>
+        <li>
+          <code>.pq.asc</code> — the detached OpenPGP signature made by the post-quantum signing
+          key.
+        </li>
+        <li>
+          <code>.cdx.json</code> and <code>.spdx.json</code> — CycloneDX and SPDX SBOM manifests
+          of the prebuilt tarballs, listing librnp, the crypto backend and the bundled zlib and
+          bzip2. Both manifests carry the same two signatures.
+        </li>
+      </ul>
+      <p>
+        CI builds the assets and publishes them unsigned. The release officer then checks every
+        checksum, signs every file with both signature classes and uploads the signatures, using
+        the release key published on the
+        <a href="/openpgp-keys/">OpenPGP keys</a> page. The checksum tells you the download is
+        intact; the signatures tell you it is ours.
+      </p>
+    </Prose>
+  </section>
+
+  <section class="band-teal border-y border-line">
+    <div class="mx-auto w-full max-w-3xl px-6 py-16 md:py-20">
+      <SectionHeader eyebrow="§ 02 — The commands" title="Verify in sixty seconds" />
+      <Prose>
+        <p>
+          The example uses the current release candidate and its x86_64 Linux tarball with the
+          Botan backend. Replace the tag and the asset name with the ones you downloaded.
+        </p>
+        <p><strong>1. Download the asset and its companion files.</strong></p>
+        <pre><code>gh release download {releaseTag} -R rnpgp/rnp \
+  -p '{asset}' -p '{asset}.sha256' \
+  -p '{asset}.asc' -p '{asset}.pq.asc'</code></pre>
+        <p>
+          <strong>2. Check the checksum.</strong> On macOS use <code>shasum -a 256 -c</code>
+          instead of <code>sha256sum -c</code>.
+        </p>
+        <pre><code>sha256sum -c {asset}.sha256</code></pre>
+        <p>
+          <strong>3. Download the release key.</strong> The current key is the version 6 key with
+          post-quantum subkeys listed on the <a href="/openpgp-keys/">OpenPGP keys</a> page.
+        </p>
+        <pre><code>curl -fLO https://www.rnpgp.org/openpgp_keys/{keyFile}
+mv {keyFile} rnpgp-release-key.asc</code></pre>
+        <p>
+          <strong>4. Verify the classical signature.</strong> The signed file is picked up from
+          the signature's name, so run the command in the directory holding both.
+        </p>
+        <pre><code>rnp --keyfile rnpgp-release-key.asc --verify {asset}.asc</code></pre>
+        <p>
+          <strong>5. Verify the post-quantum signature.</strong> Same key file, other signature
+          class: this one was made by the ML-DSA primary key of the version 6 key.
+        </p>
+        <pre><code>rnp --keyfile rnpgp-release-key.asc --verify {asset}.pq.asc</code></pre>
+        <p>
+          Both commands print <em>Good signature</em> and the signing key's fingerprint. Verify
+          the fingerprint against the key page — that comparison is the root of trust for
+          everything above.
+        </p>
+        <p>
+          Verifying the version 6 key and its post-quantum signatures needs
+          <strong>rnp 0.19 or newer</strong>; GnuPG cannot read this key. If you do not have an
+          rnp 0.19 install yet, verify the release you already have in the same way first, then
+          use it to verify the download.
+        </p>
+      </Prose>
+    </div>
+  </section>
+
+  <section class="mx-auto w-full max-w-3xl px-6 py-16 md:py-20">
+    <SectionHeader eyebrow="§ 03 — Beyond the tarball" title="Manifests, provenance and lifecycle" />
+    <Prose>
+      <ul>
+        <li>
+          The SBOM manifests are verified exactly like the tarball: pass
+          <code>{asset}.cdx.json.asc</code> or <code>{asset}.spdx.json.asc</code> to step 4 and
+          the matching <code>.pq.asc</code> file to step 5.
+        </li>
+        <li>
+          The release workflow generates <strong>SLSA provenance attestations</strong> for the
+          published assets, tying them to the workflow and the source revision that built them.
+        </li>
+        <li>
+          <code>lifecycle.json</code> records the support window of the release in
+          machine-readable form, following the policy in
+          <a href="https://github.com/rnpgp/rnp/blob/main/SUPPORT.md">SUPPORT.md</a>. It is signed
+          like every other asset.
+        </li>
+        <li>
+          How the signing key is rotated and checked is part of the
+          <a href="/security/">security and assurance</a> overview.
+        </li>
+      </ul>
+    </Prose>
+  </section>
+</BaseLayout>

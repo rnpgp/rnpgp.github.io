@@ -1,0 +1,375 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import SectionHeader from '@/components/SectionHeader.astro';
+
+const repo = 'https://github.com/rnpgp/rnp';
+
+const channels = [
+  {
+    name: 'GitHub private vulnerability reporting',
+    href: `${repo}/security/advisories/new`,
+    desc: 'Preferred. Open a private report from the Security tab of the rnpgp/rnp repository.',
+  },
+  {
+    name: 'security@rnpgp.org',
+    href: 'mailto:security@rnpgp.org',
+    desc: 'Email the rnpgp/rnp maintainers.',
+  },
+  {
+    name: 'Ribose security feedback form',
+    href: 'https://www.ribose.com/security/feedback',
+    desc: 'Report through Ribose, the project steward and the CVE Numbering Authority.',
+  },
+];
+
+const advisories = [
+  {
+    id: 'RA-2025-11-20',
+    href: '/advisories/ra-2025-11-20/',
+    desc: 'Security vulnerability fixed in RNP 0.18.1 (CVE-2025-13470). v0.18.0 was retracted and must not be used.',
+  },
+  {
+    id: 'RA-2023-04-11',
+    href: '/advisories/ra-2023-04-11/',
+    desc: 'Security vulnerabilities fixed in RNP 0.16.3.',
+  },
+  {
+    id: 'RI-2021-01',
+    href: '/advisories/ri-2021-001/',
+    desc: 'Key protection settings not copied after an unprotect action, fixed in RNP 0.15.1.',
+  },
+];
+
+const feeds = [
+  { name: 'OSV', href: 'https://cve.ribose.com/feeds/osv/rnp.json' },
+  { name: 'GHSA', href: 'https://cve.ribose.com/feeds/ghsa/rnp.json' },
+  { name: 'CSAF 2.0', href: 'https://cve.ribose.com/feeds/csaf/rnp.json' },
+  { name: 'OpenVEX', href: 'https://cve.ribose.com/feeds/vex/rnp.json' },
+];
+
+const testing = [
+  {
+    title: 'Fuzzing',
+    desc: 'The in-tree fuzz targets cover packet and armour parsing, signatures, keyrings and encrypt/decrypt round trips, and run on every change for both the Botan and OpenSSL backends. rnp is also an OSS-Fuzz project.',
+    links: [
+      { label: 'fuzzing.yml', href: `${repo}/blob/main/.github/workflows/fuzzing.yml` },
+      { label: 'OSS-Fuzz project', href: 'https://github.com/google/oss-fuzz/tree/master/projects/rnp' },
+    ],
+  },
+  {
+    title: 'MemorySanitizer',
+    desc: 'A weekly overnight leg builds the library and the full test suite under MemorySanitizer to catch reads of uninitialised memory that the other sanitizers cannot see.',
+    links: [
+      { label: 'msan.yml', href: `${repo}/blob/main/.github/workflows/msan.yml` },
+    ],
+  },
+  {
+    title: 'Sanitizer builds across the distribution matrix',
+    desc: 'Every distribution in the nightly matrix — Debian, Ubuntu, CentOS, Fedora and RHEL — builds normal and AddressSanitizer/UndefinedBehaviorSanitizer variants of the whole suite.',
+    links: [
+      {
+        label: 'centos-and-fedora.yml',
+        href: `${repo}/blob/main/.github/workflows/centos-and-fedora.yml`,
+      },
+    ],
+  },
+  {
+    title: 'Static analysis',
+    desc: 'CodeQL runs on every change and on a schedule; the code scanning alerts of the public repository are open to read.',
+    links: [
+      { label: 'codeql.yml', href: `${repo}/blob/main/.github/workflows/codeql.yml` },
+      { label: 'CodeQL runs', href: `${repo}/actions/workflows/codeql.yml` },
+    ],
+  },
+  {
+    title: 'Expiry and time-machine tests',
+    desc: 'A time-machine job runs the suite at simulated dates to exercise key, signature and policy expiry behaviour against the clock.',
+    links: [
+      { label: 'time-machine.yml', href: `${repo}/blob/main/.github/workflows/time-machine.yml` },
+    ],
+  },
+  {
+    title: 'FIPS mode',
+    desc: 'A dedicated job builds with ENABLE_FIPS_MODE and tests the tightened FIPS profile end to end.',
+    links: [
+      { label: 'fips-mode.yml', href: `${repo}/blob/main/.github/workflows/fips-mode.yml` },
+    ],
+  },
+];
+
+const supplyChain = [
+  {
+    title: 'Signed with two signature classes',
+    desc: 'Every release asset carries a classical OpenPGP signature (.asc) and a post-quantum one (.pq.asc) made with the version 6 release key. CI builds and publishes the assets unsigned; the release officer verifies checksums, signs locally with ci/release-sign.sh and uploads the signatures. A monthly job checks the key lifecycle, including expiry.',
+    href: '/verify/',
+    linkLabel: 'Verify a release',
+  },
+  {
+    title: 'Checksums and SBOM manifests',
+    desc: 'Each asset has a SHA-256 sidecar. Prebuilt tarballs also ship CycloneDX (.cdx.json) and SPDX (.spdx.json) SBOM manifests listing librnp, the crypto backend and the bundled zlib and bzip2.',
+    href: `${repo}/releases`,
+    linkLabel: 'Releases',
+  },
+  {
+    title: 'SLSA provenance attestations',
+    desc: 'The release workflow generates provenance attestations for the published assets through a reusable, commit-pinned workflow, tying each artefact to the workflow run and source revision that built it.',
+    href: `${repo}/blob/main/.github/workflows/release.yml`,
+    linkLabel: 'release.yml',
+  },
+  {
+    title: 'Reproducible policy and lifecycle metadata',
+    desc: 'lifecycle.json carries the support window of each release in machine-readable form, following the two-year stream policy in SUPPORT.md. The versioned release records stay on GitHub Releases together with the signatures and checksums.',
+    href: `${repo}/blob/main/SUPPORT.md`,
+    linkLabel: 'SUPPORT.md',
+  },
+];
+---
+
+<BaseLayout
+  title="Security and assurance"
+  description="How to report a vulnerability in RNP, the advisories and feeds, the supported versions, and how RNP release artefacts and code are assured."
+>
+  <PageHero
+    eyebrow="Security — Assurance"
+    title="Security and assurance"
+    description="How to report a vulnerability, where advisories are published, which versions are supported, and how every RNP release and change is checked."
+  />
+
+  <!-- ============ REPORT ============ -->
+  <section class="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+    <SectionHeader
+      eyebrow="§ 01 — Report"
+      title="Reporting a vulnerability"
+      linkHref={`${repo}/blob/main/SECURITY.md`}
+      linkLabel="SECURITY.md"
+    />
+    <div class="grid gap-6 md:grid-cols-3">
+      {
+        channels.map((c) => (
+          <a href={c.href} class="card card-hover block p-7">
+            <h3 class="font-sans text-lg font-bold">{c.name}</h3>
+            <p class="mt-3 text-sm leading-relaxed text-muted">{c.desc}</p>
+          </a>
+        ))
+      }
+    </div>
+    <p class="mt-6 max-w-3xl text-sm leading-relaxed text-muted">
+      Please do not open a public GitHub issue for a security vulnerability. The reporting
+      channels, the advisory process and the machine-readable feeds are documented in
+      <a
+        href={`${repo}/blob/main/SECURITY.md`}
+        class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+        >SECURITY.md</a
+      >.
+    </p>
+  </section>
+
+  <!-- ============ ADVISORIES ============ -->
+  <section class="band-teal border-y border-line">
+    <div class="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+      <SectionHeader
+        eyebrow="§ 02 — Advisories"
+        title="Advisories and vulnerability feeds"
+        linkHref="/advisories/"
+        linkLabel="All advisories"
+      />
+      <div class="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div class="space-y-4">
+          {
+            advisories.map((a) => (
+              <a href={a.href} class="card card-hover block p-6">
+                <p class="mono-label">{a.id}</p>
+                <p class="mt-2 text-sm leading-relaxed text-muted">{a.desc}</p>
+              </a>
+            ))
+          }
+        </div>
+        <div>
+          <p class="text-sm leading-relaxed text-muted">
+            Ribose operates as a CVE Numbering Authority (CNA) and publishes the authoritative
+            machine-readable feeds for rnpgp/rnp (<code>pkg:github/rnpgp/rnp</code>) at
+            <a
+              href="https://cve.ribose.com"
+              class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+              >cve.ribose.com</a
+            >:
+          </p>
+          <ul class="mt-4 space-y-2 font-mono text-sm">
+            {
+              feeds.map((f) => (
+                <li class="flex items-baseline gap-3">
+                  <span class="w-20 shrink-0 text-faint">{f.name}</span>
+                  <a
+                    href={f.href}
+                    class="break-all text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+                  >
+                    {f.href.replace('https://', '')}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SUPPORT ============ -->
+  <section class="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+    <SectionHeader
+      eyebrow="§ 03 — Versions"
+      title="Supported versions and end of life"
+      linkHref={`${repo}/blob/main/SUPPORT.md`}
+      linkLabel="SUPPORT.md"
+    />
+    <div class="grid gap-6 md:grid-cols-3">
+      <div class="card p-7">
+        <p class="mono-label">Support window</p>
+        <p class="mt-3 text-sm leading-relaxed text-muted">
+          Each release stream is supported for two years from the release date of its latest
+          release, or until a declared end date. The live table of streams and
+          <code>support-until</code> dates is in SUPPORT.md and in each release's
+          <code>lifecycle.json</code>.
+        </p>
+      </div>
+      <div class="card p-7">
+        <p class="mono-label">Fixes</p>
+        <p class="mt-3 text-sm leading-relaxed text-muted">
+          Security fixes and critical bug fixes are released as patch versions on the active
+          supported stream. New features and non-critical changes are developed on
+          <code>main</code> for the next release stream.
+        </p>
+      </div>
+      <div class="card p-7">
+        <p class="mono-label">Retracted releases</p>
+        <p class="mt-3 text-sm leading-relaxed text-muted">
+          Version v0.18.0 was retracted because of CVE-2025-13470 (RA-2025-11-20). Users on the
+          0.18.x stream must run v0.18.1 or later.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CONTINUOUS TESTING ============ -->
+  <section class="band-teal border-y border-line">
+    <div class="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+      <SectionHeader
+        eyebrow="§ 04 — Continuous testing"
+        title="How every change is checked"
+        linkHref={`${repo}/tree/main/.github/workflows`}
+        linkLabel="All workflows"
+      />
+      <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {
+          testing.map((t) => (
+            <div class="card flex flex-col p-7">
+              <h3 class="font-sans text-lg font-bold">{t.title}</h3>
+              <p class="mt-3 flex-1 text-sm leading-relaxed text-muted">{t.desc}</p>
+              <div class="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+                {t.links.map((l) => (
+                  <a
+                    href={l.href}
+                    class="font-mono text-xs text-accent transition-colors hover:text-accent-deep"
+                  >
+                    {l.label} →
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SUPPLY CHAIN ============ -->
+  <section class="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+    <SectionHeader
+      eyebrow="§ 05 — Supply chain"
+      title="Release integrity"
+      linkHref="/verify/"
+      linkLabel="Verify a release"
+    />
+    <div class="grid gap-6 md:grid-cols-2">
+      {
+        supplyChain.map((s) => (
+          <div class="card flex flex-col p-7">
+            <h3 class="font-sans text-lg font-bold">{s.title}</h3>
+            <p class="mt-3 flex-1 text-sm leading-relaxed text-muted">{s.desc}</p>
+            <a
+              href={s.href}
+              class="mt-5 font-mono text-xs text-accent transition-colors hover:text-accent-deep"
+            >
+              {s.linkLabel} →
+            </a>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- ============ SECURITY PROFILE ============ -->
+  <section class="band-teal border-y border-line">
+    <div class="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+      <SectionHeader
+        eyebrow="§ 06 — Policy"
+        title="The security profile"
+        linkHref={`${repo}/blob/main/docs/security.adoc`}
+        linkLabel="docs/security.adoc"
+      />
+      <div class="grid gap-10 lg:grid-cols-2">
+        <div class="space-y-4 text-sm leading-relaxed text-muted">
+          <p>
+            rnp applies an action-aware algorithm security profile: the same rule set can differ
+            between verifying data, signing data, encrypting, decrypting and generating keys,
+            through the <code>RNP_SECURITY_SIGN_KEY</code>, <code>RNP_SECURITY_SIGN_DATA</code>,
+            <code>RNP_SECURITY_ENCRYPT</code>, <code>RNP_SECURITY_DECRYPT</code> and
+            <code>RNP_SECURITY_GENERATE_KEY</code> flags (and the matching
+            <code>rnp_add_security_rule()</code> calls).
+          </p>
+          <p>
+            Legacy constructions — PKCS#1 v1.5 public-key encryption, SHA-1 signatures, the
+            deprecated 64-bit ciphers — are marked insecure for the operations that create new
+            data, while existing data can still be decrypted and verified. The
+            <code>ENABLE_FIPS_MODE</code> build option tightens the defaults for a FIPS
+            deployment.
+          </p>
+        </div>
+        <div class="card p-7">
+          <p class="mono-label">Reference</p>
+          <p class="mt-3 text-sm leading-relaxed text-muted">
+            The FIPS-mode certification boundaries and the algorithm security profiles that rnp
+            applies to signatures and keys are described in
+            <a
+              href={`${repo}/blob/main/docs/security.adoc`}
+              class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+              >docs/security.adoc</a
+            >. The 0.19.0 release notes describe the hardened validation behaviour in detail.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ KEYS ============ -->
+  <section class="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+    <SectionHeader eyebrow="§ 07 — Keys" title="Release signing keys" linkHref="/openpgp-keys/" linkLabel="OpenPGP keys" />
+    <p class="max-w-3xl text-sm leading-relaxed text-muted">
+      The current signing key is a version 6 key with an ML-DSA-87+Ed448 primary key, an
+      ML-KEM-1024+X448 encryption subkey and RSA-4096 and ECDSA P-384 signing subkeys. Releases
+      carry two detached signatures: <code>.asc</code> from the classical subkeys and
+      <code>.pq.asc</code> from the post-quantum primary key. Fingerprints, key files and the
+      rotation history are on the <a
+        href="/openpgp-keys/"
+        class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+        >OpenPGP keys</a
+      > page, and the verification commands are on
+      <a
+        href="/verify/"
+        class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+        >Verify a release</a
+      >.
+    </p>
+  </section>
+</BaseLayout>
