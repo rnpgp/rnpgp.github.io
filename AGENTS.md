@@ -41,6 +41,15 @@ website.
   `categories`, `authors` (`name`/`email`/`social_links`), `excerpt`,
   optional `redirect_from` (legacy `/blog/DD-MM-YYYY/.../` URLs are emitted as
   redirect pages).
+- `src/content/blog-archive/*.adoc` — posts folded into a digest post, per the
+  news editorial policy (one post per newsworthy thing: a release train gets
+  one digest, not one post per version). Files are `git mv`ed here, never
+  deleted. Being outside the blog glob they stop building, listing and feeding;
+  `redirects` in `astro.config.mjs` points each old URL at the anchor that
+  version carries in the digest (Astro's stub keeps the fragment and is
+  excluded from the sitemap). `tests/newsml.test.mjs` fails if an archived post
+  loses its redirect, if the anchor is missing, or if a listing, feed or the
+  sitemap still names it.
 - `src/content/advisories/*.adoc` — security advisories. Front matter:
   `title`, `date`, `id` (e.g. `RI-2021-01`), `cve_id`, `excerpt`. Advisories
   are dual-published with open.ribose.com (check there for new ones). CVE
@@ -91,10 +100,13 @@ with a warning. Existing clones are reused — `rm -rf vendor` to refresh.
 - `npm run check:links:external` — full lychee check (internal + external) per
   `lychee.toml` (accept 429; excludes our own production URLs and bot-blocked
   sites). Must pass before merging; CI runs the same check.
+- `npm test` — `node --test tests/*.test.mjs`. `tests/newsml.test.mjs` builds the
+  site itself and asserts the NewsML-G2 emission, the site canonicals and the
+  folded-post redirects.
 - `npm run test:e2e` — interactive end-to-end checks (drives headless Chrome
   via CDP against a running preview on :4325; macOS Chrome required).
 
-There is no unit test suite; validation is building + link checking.
+Beyond those, validation is building + link checking.
 
 ## Conventions
 

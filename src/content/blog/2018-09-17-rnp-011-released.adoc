@@ -143,6 +143,33 @@ intervention when managing distributed keys.
 Discontinued old SSH key support in RNP 0.11.0 includes the removal of legacy
 methods and interfaces to ensure better security and maintainability.
 
+Removing a key format is not free — it breaks whoever used it — so it is worth
+being explicit about what it buys. An implementation that accepts a legacy key
+format must keep a parser for it, and every parser is code that runs on
+untrusted input. Dropping the old SSH key support removes one such path, and
+leaves RNP reading OpenPGP key material through the code that the rest of this
+release hardened.
+
+== Where 0.11.0 sits
+
+0.11.0 was the second numbered release after 0.10.0, which had shipped a month
+earlier; the project had started at version 0.8.0 and follows semantic
+versioning. Read in order, the two releases are one piece of work on key
+material: 0.10.0 had removed the `rnp_export_public_key` function from the FFI
+in favour of `rnp_key_export`, and 0.11.0 added support for extracting the
+public key from a secret key — the two halves of getting a public key out of
+RNP and into the hands of the people who need it.
+
+The S2K work in particular did not stop here. Making the iteration count
+dynamic raised a question that applications eventually needed answered
+themselves — what count is right for this machine, right now — and the
+calculation was later exposed to them directly as `rnp_calculate_iterations()`
+in the FFI, in 0.13.0. From there the story continues into the 0.15 line: 64-bit
+key expiry handling for keys valid past 2038, the security profile, and the
+OpenSSL backend, all collected in
+link:/blog/2026-12-28-rnp-0-15-to-0-18-1-release-train/[the RNP 0.15 to 0.18.1
+release digest].
+
 == Command-line interface improvements
 
 === S2K configuration options

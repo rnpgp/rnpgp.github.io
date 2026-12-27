@@ -1,0 +1,311 @@
+---
+layout: post
+title: "RNP 0.15 to 0.18.1: four years of OpenPGP releases, two backends and four CVEs"
+categories: release
+authors:
+  - name: Ronald Tse
+    email: ronald.tse@ribose.com
+    social_links:
+      - https://github.com/ronaldtse
+  - name: Nickolay Olshevsky
+    email: o.nickolay@gmail.com
+    social_links:
+      - https://github.com/ni4
+excerpt: >-
+  The eleven RNP release posts from 0.15.0 (April 2021) to 0.18.1
+  (November 2025) read as one story: the library gained a second cryptography
+  backend, turned its algorithm policy into data a deployer can read and
+  change, and shipped fixes for four CVEs — the last for a defect in 0.18.0
+  that forced the project to retract that release.
+---
+
+Between April 2021 and November 2025 this site published eleven posts, one
+per RNP release from 0.15.0 to 0.18.1. Each was written to stand alone, so
+the shape of the train only appears when they are read back to back: RNP
+gained a second cryptography backend, its algorithm policy became something a
+deployer can read and change, and four CVEs were fixed along the way — the
+last of them in 0.18.1, for a defect in 0.18.0 severe enough that the project
+retracted that release.
+
+This post is that train in one place: the through-line, the evidence as the
+release notes and advisories record it, what a deployer should take from it,
+and a per-version record carrying an anchor for each of the eleven folded
+posts — the old URLs now redirect here instead of 404. Dates are the dates
+the releases were announced on this site; the release page and compare view
+linked per version carry the commit-level detail.
+
+== A second cryptography backend
+
+The largest single change in the train is 0.16.0's OpenSSL backend. Before
+it, RNP required https://botan.randombit.net[Botan]; after it, RNP builds and
+runs on systems where OpenSSL is the primary cryptographic library. The
+announcement's argument was deployment rather than preference: OpenSSL is the
+most widely deployed cryptographic library in the world, and supporting it
+removed a dependency that packagers and platform teams had to justify.
+
+The rest of the train hardened that choice rather than revisiting it:
+
+* 0.16.1 updated the OpenSSL backend for 3.0, which is what made RNP build
+  against the default cryptographic stack of RHEL 9, CentOS Stream 9 and
+  Fedora 36, and improved FIPS compatibility through OpenSSL 3.0's FIPS
+  provider. The announcement called RNP the only OpenPGP implementation with
+  full OpenSSL 3.0 support at the time.
+* 0.16.1 also added automatic feature detection at build time, so a build
+  reports what the backend actually provides instead of assuming it.
+* 0.17.1 added Botan 3 alongside the OpenSSL 3 work, keeping both backends
+  current rather than letting one lag.
+* 0.18.0 and 0.18.1 followed Botan forward again, to 3.5.0+ and then 3.7.0,
+  the latter tracking API changes in that Botan release.
+
+Alongside the backends, the train made the algorithm set a build-time
+decision: 0.16.0 added `ENABLE_AEAD`, `ENABLE_SM2`, `ENABLE_BRAINPOOL` and
+`ENABLE_TWOFISH`; 0.17.0 added `ENABLE_BLOWFISH`, `ENABLE_CAST5` and
+`ENABLE_RIPEMD160` so a build can leave legacy algorithms out entirely; and
+0.16.2 fixed `ENABLE_IDEA` and `ENABLE_BRAINPOOL`, which did not do what they
+claimed — a build could silently include or exclude algorithm support, which
+matters most in exactly the regulated environments those switches exist for.
+
+== The algorithm policy becomes data
+
+0.16.0 also introduced customizable security profiles, and this is the thread
+that runs through every later release. An OpenPGP library is forever caught
+between verifying old messages and refusing weak cryptography; a profile
+turns that compromise into an object an application can inspect and change
+rather than a constant baked into the code.
+
+The dates the train wrote into the default profile:
+
+* 0.16.0 marked SHA-1 signatures produced after 2019-01-19 invalid and MD5
+  signatures produced after 2012-01-01 invalid, dropped SHA-1 and 3DES from
+  the default key preferences, and turned SHA-1 collision detection on.
+* 0.16.1 split the rules by what was signed, extending SHA-1 *key* signatures
+  to 2024-01-19 while keeping the earlier cutoff for data signatures — a
+  distinction that keeps existing key material usable while old documents stop
+  verifying. The 0.17.1 announcement records the same 2024-01-19 cutoff still
+  in force.
+* 0.16.1 set a default two-year expiry on newly generated keys and capped the
+  AEAD chunk size at 16 bits.
+* 0.18.0 discouraged the EAX AEAD mode, refused 64-bit block ciphers for
+  encryption without an explicit option (the SWEET32 case), marked signatures
+  made by encrypt-only keys or subkeys invalid, and upgraded a weak hash on a
+  key whose expiry was being changed.
+
+Two smaller 0.16.0 rules belong here too, because they are about untrusted
+input rather than algorithms: signatures carrying an unknown critical
+notation became invalid, and secret key material is validated before the
+first operation instead of on first use.
+
+== The four CVEs
+
+Four CVEs were fixed inside the train, in three security releases.
+
+0.15.1 fixed CVE-2021-33589: a key decrypted through `rnp_key_unprotect()`
+stayed unprotected after a later `rnp_key_protect()` call, because the
+protection settings were not copied. The
+link:/advisories/ri-2021-001/[RI-2021-01 advisory] scores it CVSS 3.1 3.2
+with vector `AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N` — locally exploitable, with
+a low confidentiality impact and no integrity impact, which is still an
+exposure of key material in memory. RNP versions before 0.15.1 are affected.
+
+0.16.3 fixed two issues found by fuzzing, both affecting RNP from 0.16.1
+through 0.16.2. CVE-2023-29479 (CWE-400, uncontrolled resource consumption)
+is a hang on certain malformed OpenPGP messages, traced to incorrect parsing
+of PKESK/SKESK packets; the advisory credits https://google.github.io/oss-fuzz/[OSS-Fuzz]
+as the tool and notes that the affected versions were used by Thunderbird up
+to 102.9.1, where the hang showed up as a frozen user interface.
+CVE-2023-29480 (CWE-922, insecure storage of sensitive information) left
+some secret keys unlocked after use, caused by the premature destruction of
+an unnamed key locker before it could re-lock them. See the
+link:/advisories/ra-2023-04-11/[RA-2023-04-11 advisory].
+
+0.18.1 fixed CVE-2025-13470, and it is the reason the train ends where it
+does. During 0.18.0's refactoring, session key initialization was updated for
+SKESK (passphrase) packets but not for PKESK (public key) packets, so
+public-key-encrypted messages used session keys that were not
+cryptographically random. The link:/advisories/ra-2025-11-20/[RA-2025-11-20
+advisory] scores it CVSS 3.1 7.5
+(`AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N`, CWE-330) and scopes it precisely:
+RNP 0.18.0 only, confidentiality of PKESK-encrypted data, passphrase-based
+encryption unaffected, reported by Johannes Roth of MTG AG. Upstream
+Thunderbird was not affected because its binaries bundled 0.17.1;
+distribution builds linked against a system RNP 0.18.0 were. The project
+retracted 0.18.0, and the changelog header for that version now says so.
+
+== What verification means
+
+Two releases in the train changed how RNP decides whether a signature is
+good, and both were corrections toward what other implementations and the
+specification already did.
+
+0.15.2 stopped treating an expired key as proof of a bad signature: a
+signature is now validated against the key's status at signing time, so
+documents signed while a key was valid stay verifiable after that key
+expires. The same release accepted user IDs whose self-signature expiry is in
+the past, and fixed incorrect key expiry calculations in some cases — the
+case with a newer non-primary self-certification was closed next, in 0.16.0.
+
+0.16.1 inverted the default for multi-signature verification: instead of
+requiring every signature on a message to be valid, one valid signature is
+enough (or none, for data that was only encrypted), with
+`rnp_op_verify_set_flags()` to restore the stricter behaviour. That change
+has its own post, link:/blog/2022-09-07-new-verify-behavior/[RNP now with
+updated approach to OpenPGP signature verification].
+
+The train then made verification more informative: 0.17.0 added hidden
+recipient support with `RNP_VERIFY_ALLOW_HIDDEN_RECIPIENT`, and 0.18.0 added
+`rnp_signature_error_count()` and `rnp_signature_error_at()`, so an
+application can report why validation failed instead of only that it did.
+
+== Messages, armour and keys
+
+Interoperability fixes cluster around the edges of the format, where one
+implementation's tolerance is another's parse error:
+
+* 0.16.0 fixed an incompatibility with GnuPG when exporting x25519 secret
+  keys, added the `None` compression algorithm, and improved support for old
+  RSA sign-only and encrypt-only keys and for ElGamal keys larger than 3072
+  bits.
+* 0.16.1 accepted armored messages with no empty line after the headers,
+  stopped failing outright on unknown signature and PKESK/SKESK packet
+  versions, and added optional import and export of base64-encoded keys for
+  Autocrypt.
+* 0.17.1 added MIME mode in literal data packets — the piece that matters for
+  mail clients, where text encodings and line endings decide whether a
+  message verifies — and relaxed Base64 decoding to allow spaces after the
+  checksum.
+* 0.18.0 added dearmoring of GnuPG-armored files carrying an `ARMORED FILE`
+  header and allowed extra spaces during armored key import.
+
+On the key side, 0.17.0 is the substantial release: support for the GnuPG
+2.3+ secret key store format based on S-expressions, with the S-expression
+parser moved out into the separate https://github.com/rnpgp/sexpp[SEXPP]
+library, plus better handling of offline secret keys so a deployment can keep
+its primary key on a separate machine and still select subkeys sensibly. The
+same release added `--add-subkey` and `set-expire` to `--edit-key`,
+`--s2k-iterations` and `--s2k-msec`, and `--allow-weak-hash`.
+
+The rest of the key work is about time. 0.15.1 handled keys that expire after
+2038 with `rnp_key_valid_till64()` and fixed expiry updates on keys with
+several user IDs; 0.15.2 added `rnpkeys --expiration`; 0.16.1 made two years
+the default; 0.17.0 marked subkeys expired rather than invalid when the
+primary key expires; and 0.18.0 moved the default key size from RSA 2048 to
+RSA 3072, added DSA 4096 for sites that already use it, and added a
+certification API (`rnp_key_certification_create()` with the
+`rnp_key_signature_set_*` and `rnp_key_signature_get_*` families).
+
+== The C interface grows up
+
+Every release in the train extended the FFI, and the additions track the
+themes above rather than standing apart from them: 0.15.0 added
+`rnp_signature_remove()`, `rnp_uid_remove()` and
+`rnp_key_remove_signatures()` for key cleanup, and renamed the library from
+`librnp-0` to `librnp`; 0.15.1 replaced raw feature strings with
+`RNP_FEATURE_*` defines; 0.16.0 added `rnp_backend_string()` and
+`rnp_backend_version()` so an application can tell which backend it is
+talking to, plus `rnp_add_security_rule()`, `rnp_get_security_rule()` and
+`rnp_remove_security_rule()`; 0.16.1 added `rnp_op_encrypt_set_flags()` with
+`RNP_ENCRYPT_NOWRAP` for raw encryption and `rnp_set_timestamp()` for
+reproducible, time-dependent tests; 0.17.0 added `rnp_signature_export()`;
+0.17.1 added `rnp_signature_get_features()`.
+
+== What to adopt
+
+* **Do not run 0.18.0.** It is retracted; 0.18.1 fixes CVE-2025-13470. Data
+  encrypted with 0.18.0 using public key encryption should be re-encrypted —
+  that is the confidentiality case the advisory describes.
+* **Treat 0.18.1 as the end of this train, not as current.** The releases
+  since are prereleases of 0.19.0, described in
+  link:/blog/2026-12-04-rnp-release-0-19-0-prerelease/[the 0.19.0-rc.1 post]
+  and link:/blog/2026-12-25-rnp-release-0-19-0-rc2/[the 0.19.0-rc.2 post],
+  which enable OpenPGP version 6 and post-quantum algorithms by default and
+  reject legacy PKCS#1 v1.5 encryption for new messages.
+* **Read the security profile before upgrading a deployment.** The SHA-1 and
+  MD5 cutoffs, the two-year default expiry and the 64-bit cipher restriction
+  are policy, and `rnp_add_security_rule()` is how a deployment overrides
+  them deliberately rather than by staying on an old release.
+* **If you build RNP yourself, verify the algorithm switches.** 0.16.2 exists
+  because `ENABLE_IDEA` and `ENABLE_BRAINPOOL` did not work; the feature
+  reporting added in 0.16.1 is how to check a build.
+* **Verify what you download.** Every release asset carries a SHA-256
+  checksum and two detached OpenPGP signatures, one classical and one
+  post-quantum; link:/verify/[Verify a release] has the commands, and
+  link:/security/[Security and assurance] lists the advisories and the
+  testing behind them.
+
+== The per-version record
+
+Each folded post, in order, with the anchor its old URL now redirects to. The
+summary is the release's own headline change; the release page and compare
+view carry the rest.
+
+// The `\...` in each compare URL escapes the first dot so Asciidoctor's
+// replacement substitution cannot turn `...` into an ellipsis, which would
+// break the link (GitHub 404s the mangled path).
+
+* [[v0-15-0]]*0.15.0* — announced 2021-04-04 — offline builds without
+  Googletest or ruby-rnp downloads, `librnp-0` renamed to `librnp`, more
+  tolerant cleartext and armored message handling, and up-to-date `rnp`,
+  `rnpkeys` and `librnp` manual pages.
+  https://github.com/rnpgp/rnp/releases/tag/v0.15.0[Release] ·
+  https://github.com/rnpgp/rnp/compare/v0.14.0\...v0.15.0[compare v0.14.0 to v0.15.0]
+* [[v0-15-1]]*0.15.1* — announced 2021-05-31 — CVE-2021-33589 fixed (key
+  protection settings not copied after an unprotect), 64-bit key expiry
+  handling for keys valid past 2038, and optional man-page builds.
+  https://github.com/rnpgp/rnp/releases/tag/v0.15.1[Release] ·
+  https://github.com/rnpgp/rnp/compare/v0.15.0\...v0.15.1[compare v0.15.0 to v0.15.1]
+* [[v0-15-2]]*0.15.2* — announced 2021-08-06 — signatures validated against
+  the key's status at signing time, user IDs with expired self-signatures
+  accepted, `rnp_key_get_default_key()`, and `rnpkeys --expiration`.
+  https://github.com/rnpgp/rnp/releases/tag/v0.15.2[Release] ·
+  https://github.com/rnpgp/rnp/compare/v0.15.1\...v0.15.2[compare v0.15.1 to v0.15.2]
+* [[v0-16-0]]*0.16.0* — announced 2022-01-20 — the OpenSSL backend,
+  customizable security profiles, the SHA-1 (2019-01-19) and MD5 (2012-01-01)
+  signature cutoffs, compile-time feature switches, and detailed help for
+  `rnp` and `rnpkeys`.
+  https://github.com/rnpgp/rnp/releases/tag/v0.16.0[Release] ·
+  https://github.com/rnpgp/rnp/compare/v0.15.2\...v0.16.0[compare v0.15.2 to v0.16.0]
+* [[v0-16-1]]*0.16.1* — announced 2022-09-06 — OpenSSL 3.0 support for RHEL 9,
+  CentOS Stream 9 and Fedora 36, split data and key signature rules with SHA-1
+  key signatures to 2024-01-19, a two-year default key expiry, raw encryption,
+  timestamp override, and one-valid-signature verification.
+  https://github.com/rnpgp/rnp/releases/tag/v0.16.1[Release] ·
+  https://github.com/rnpgp/rnp/compare/v0.16.0\...v0.16.1[compare v0.16.0 to v0.16.1]
+* [[v0-16-2]]*0.16.2* — announced 2022-09-22 — the `ENABLE_IDEA` and
+  `ENABLE_BRAINPOOL` CMake options fixed so build-time algorithm customization
+  works as documented.
+  https://github.com/rnpgp/rnp/releases/tag/v0.16.2[Release] ·
+  https://github.com/rnpgp/rnp/compare/v0.16.1\...v0.16.2[compare v0.16.1 to v0.16.2]
+* [[v0-16-3]]*0.16.3* — announced 2023-04-13 — CVE-2023-29479 (hang on
+  malformed messages) and CVE-2023-29480 (secret keys left unlocked after use)
+  fixed, both affecting 0.16.1 through 0.16.2.
+  https://github.com/rnpgp/rnp/releases/tag/v0.16.3[Release] ·
+  https://github.com/rnpgp/rnp/compare/v0.16.2\...v0.16.3[compare v0.16.2 to v0.16.3]
+* [[v0-17-0]]*0.17.0* — announced 2023-05-01 — AEAD-OCB for the OpenSSL
+  backend with OCB now the default AEAD mode, hidden recipient support, the
+  GnuPG 2.3+ secret key store format with the S-expression parser moved to
+  SEXPP, and offline secret key handling.
+  https://github.com/rnpgp/rnp/releases/tag/v0.17.0[Release] ·
+  https://github.com/rnpgp/rnp/compare/v0.16.3\...v0.17.0[compare v0.16.3 to v0.17.0]
+* [[v0-17-1]]*0.17.1* — announced 2024-05-03 — Botan 3 support, updated
+  OpenSSL 3 support, MIME mode in literal data packets, relaxed Base64
+  decoding, and `rnp_signature_get_features()`.
+  https://github.com/rnpgp/rnp/releases/tag/v0.17.1[Release] ·
+  https://github.com/rnpgp/rnp/compare/v0.17.0\...v0.17.1[compare v0.17.0 to v0.17.1]
+* [[v0-18-0]]*0.18.0* — announced 2025-06-19, **retracted, do not use** — RSA
+  3072 keys by default, DSA 4096 support, EAX discouraged, 64-bit ciphers
+  restricted, signature validation error reporting, and the key certification
+  API. Its PKESK session keys were not cryptographically random.
+  https://github.com/rnpgp/rnp/releases/tag/v0.18.0[Release] ·
+  https://github.com/rnpgp/rnp/compare/v0.17.1\...v0.18.0[compare v0.17.1 to v0.18.0]
+* [[v0-18-1]]*0.18.1* — announced 2025-11-20 — CVE-2025-13470 fixed (PKESK
+  session key generation in 0.18.0 only), with Botan 3.7.0 compatibility.
+  https://github.com/rnpgp/rnp/releases/tag/v0.18.1[Release] ·
+  https://github.com/rnpgp/rnp/compare/v0.18.0\...v0.18.1[compare v0.18.0 to v0.18.1]
+
+For everything between two versions, read the repository rather than this
+post: the https://github.com/rnpgp/rnp/blob/main/CHANGELOG.md[RNP changelog]
+carries every entry in full, the
+https://github.com/rnpgp/rnp/releases[release list] carries each release with
+its assets, and the compare view
+https://github.com/rnpgp/rnp/compare/v0.15.0\...v0.18.1[v0.15.0 to v0.18.1]
+spans the whole train.

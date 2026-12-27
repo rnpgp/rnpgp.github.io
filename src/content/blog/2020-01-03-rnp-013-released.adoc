@@ -27,22 +27,92 @@ developer-friendly OpenPGP implementation. The extensive FFI enhancements
 provide developers with more granular control over cryptographic operations,
 while stability improvements ensure reliable operation in various scenarios.
 
+The release is dated 2019-12-31 in the project changelog and was announced here
+on 2020-01-03.
 
-Key highlights:
+== Reading the FFI additions
 
-* <<key-generation,New key generation API>> for improved programmatic control
-* <<armor-handling,Enhanced armor handling>> with better stability and security
-* <<key-management,Comprehensive key management functions>> in FFI
+The lists below are long, and they are easier to follow as five groups, because
+each group answers a question an integrator was asking at the time.
 
-Other highlights:
+*How do I generate a key without building a JSON document?* The new
+non-JSON key generation API — `rnp_op_generate_create` and its siblings, with
+`rnp_op_generate_set_protection_password` and
+`rnp_op_generate_set_request_password` — puts key generation behind ordinary C
+calls. The JSON key generation path stayed and gained expanded bit length
+support, so nothing that already worked stopped working.
 
-* Streamlined CLI interface with better organization
-* Improved RPM package structure
-* Enhanced debugging capabilities
-* Better version control integration
-* Optimized key validation process
-* New output handling functions
-* Improved feature detection system
+*What do I do with the key once I have it?* `rnp_unload_keys` and
+`rnp_key_remove` unload keys deliberately instead of by teardown;
+`rnp_key_get_subkey_count` and `rnp_key_get_subkey_at` walk a key's subkeys;
+`rnp_key_get_bits`, `rnp_key_get_curve`, `rnp_key_get_creation` and
+`rnp_key_get_expiration` read key properties; `rnp_key_get_uid_handle_at`,
+`rnp_uid_is_revoked`, `rnp_key_is_revoked` and `rnp_key_get_primary_grip`
+answer the questions a key listing has to answer; and `rnp_import_keys` brings
+keys in.
+
+*Where does the output go?* `rnp_output_to_path`, `rnp_output_to_armor`,
+`rnp_output_write` and `rnp_output_finish` make the destination a parameter
+rather than a hard-coded file — a path, armored output, or a buffer the caller
+supplies and finishes itself.
+
+*What is in this message?* `rnp_guess_contents` identifies what a blob is;
+`rnp_dump_packets_to_output`, `rnp_dump_packets_to_json`,
+`rnp_key_packets_to_json` and `rnp_signature_packet_to_json` turn a packet dump
+into data a program can read, which is how an application diagnoses a message
+another implementation produced; and `rnp_op_set_file_name` and
+`rnp_op_set_file_mtime` set the file name and modification time stored in a
+literal data packet.
+
+*What can this build do?* `rnp_supports_feature` and `rnp_supported_features`
+ask the library instead of assuming, `rnp_version_commit_timestamp` reports the
+commit a non-release binary was built from, and `rnp_calculate_iterations`
+exposes the S2K iteration calculation introduced in 0.11.0 to applications that
+need the number rather than the behaviour. Feature detection later became
+compile-time constants: 0.15.1 replaced the raw strings with `RNP_FEATURE_*`
+defines, so a mistyped feature name turns into a build error instead of a
+runtime "not supported".
+
+== Why the armour fixes matter
+
+Four of the general fixes are about parsing data you did not produce: a
+double-free on invalid armor headers, an infinite loop on parsing truncated
+armored keys, more flexible armored stream parsing that allows blank lines
+before the trailer, and the armor header for detached signatures, which said
+MESSAGE and now says SIGNATURE.
+
+A double-free is memory corruption; an infinite loop is a hang. Both are
+reached from input, and armour is exactly the part of OpenPGP that arrives from
+strangers — it is the form a key or a signature takes in an email, on a
+keyserver, or pasted into a chat window. The detached-signature header fix is
+the same kind of defect at the interoperability layer: a header naming the wrong
+kind of object parses fine for the implementation that wrote it and misleads
+everything reading it afterwards. RNP's fuzzing and sanitizer coverage grew
+into precisely this area in later years — see
+link:/security/[Security and assurance] for what runs today.
+
+== Packages: library, headers, tools
+
+The RPM split into `librnp0`, `librnp0-devel` and `rnp0` separates three things
+a system installs for different reasons: the runtime library an application
+links against, the headers and development files needed to compile such an
+application, and the command-line tools. A machine running an application that
+uses librnp needs the first and not the other two; a build machine needs the
+second. The split is also what lets a distribution update the library without
+touching the tools, or ship the tools without the development files.
+
+== 0.13.1 followed two weeks later
+
+If you are running 0.13.0, move to 0.13.1. Released on 2020-01-15, it fixes
+issue #1030, in which `rnpkeys` would generate unprotected secret keys — a key
+generation that produces a key with no passphrase protection is worse than a
+refusal, because the user believes the key is protected. That fix is why 0.13.1
+exists.
+
+The releases from 0.15.0 onward are collected in
+link:/blog/2026-12-28-rnp-0-15-to-0-18-1-release-train/[the RNP 0.15 to 0.18.1
+release digest], which covers the security profile, the OpenSSL backend and the
+four CVEs fixed in that span.
 
 == Command-line interface updates
 

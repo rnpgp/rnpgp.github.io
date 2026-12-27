@@ -21,3 +21,167 @@ The release enables Thunderbird's post-quantum pilot: Thunderbird is the only ma
 Read the official press release: https://www.businesswire.com/news/home/20261204188680/en[Ribose's RNP brings post-quantum cryptography to email].
 
 The prerelease is available at https://github.com/rnpgp/rnp/releases/tag/v0.19.0-rc.1[RNP 0.19.0-rc.1] and https://www.rnpgp.org/[rnpgp.org] for Linux, macOS and Windows. All RNP releases are now dual-signed with conventional and post-quantum signatures.
+
+NOTE: A second release candidate,
+https://github.com/rnpgp/rnp/releases/tag/v0.19.0-rc.2[0.19.0-rc.2], now
+supersedes this one. See
+link:/blog/2026-12-25-rnp-release-0-19-0-rc2/[RNP 0.19.0-rc.2: post-quantum
+OpenPGP, HSMs and smartcards] for everything added since. This post records
+what the first candidate established; the release notes linked at the end are
+the authoritative list.
+
+== Two defaults flipped
+
+A release candidate is where defaults get decided, and rc.1 decided two of
+them.
+
+The crypto-refresh of OpenPGP — RFC 9580, the version 6 key and signature
+format, AEAD-protected version 2 SEIPD messages and Argon2 key protection —
+is now on by default, producing version 6 keys and signatures where the
+backend and the recipients allow it. Builds that need the previous behaviour
+can set `-DENABLE_CRYPTO_REFRESH=OFF`; the crypto-refresh itself requires
+Botan 3.6+ or OpenSSL 3.x.
+
+Post-quantum cryptography is on by default too, through `ENABLE_PQC=Auto`:
+configure turns it on when the crypto backend actually provides the
+algorithms — Botan 3.10+ with the required modules, or OpenSSL 3.5+ — and off
+with a notice otherwise, so a build against an older library is unaffected
+rather than broken. `-DENABLE_PQC=ON` makes those backend checks fatal for
+anyone who wants a post-quantum build or a failed one, never a silent
+fallback.
+
+Both flips matter for the same reason: a mail client that has to opt in to
+post-quantum encryption will not get it from users, and a library that
+silently omits algorithms gives packagers no way to notice.
+
+== Post-quantum algorithms on both backends
+
+The OpenSSL backend now implements the crypto-refresh and the post-quantum
+algorithms — version 6 keys and signatures, version 2 SEIPD, Argon2, and the
+ML-KEM, ML-DSA and SLH-DSA composites, which need OpenSSL 3.5+ — so these
+features are no longer limited to the Botan backend.
+
+rc.1 also widens the algorithm set:
+
+* The standalone Ed448 and X448 algorithms work for signing and encryption.
+* The composite post-quantum algorithms with algorithm identifiers 37 to 44,
+  from
+  https://datatracker.ietf.org/doc/draft-ietf-openpgp-nist-bp-comp/[draft-ietf-openpgp-nist-bp-comp],
+  which pair ML-KEM and ML-DSA with NIST and Brainpool elliptic curves.
+* GCM (AEAD algorithm ID 3, RFC 9580 section 9.6) encrypts and decrypts
+  messages on both backends, verified against the sample message in appendix
+  A.11 of the RFC. OCB remains the default AEAD algorithm; GCM support is
+  detected in the backend at configure time and can be forced with
+  `ENABLE_AEAD_GCM`.
+* Secret keys can be protected with Argon2 and AEAD, and password-based
+  encryption can use the Argon2 S2K of the crypto-refresh.
+* `rnpkeys --generate-key` takes `--alg` and `--sub-alg`, so a primary key
+  and subkey can be chosen non-interactively — for example `ML-DSA-65+ED25519`
+  with an `ML-KEM-768+X25519` encryption subkey.
+
+Two RFC 9580 details landed with them. Version 2 SEIPD messages are padded
+with a random-length padding packet to the next length bucket (512 bytes and
+up), which obscures the exact size of the plaintext against traffic analysis.
+And signatures over signed-and-encrypted messages carry the Intended
+Recipient Fingerprint subpacket, one per recipient, marked critical in
+version 6 signatures.
+
+== The security work around it
+
+Post-quantum keys are larger and the code paths that parse them are new, so
+rc.1 pairs the new algorithms with a long list of hardening. The ones that
+change behaviour an application can observe:
+
+* The plaintext of an AEAD-protected message is released only after the
+  authentication tag of its chunk is verified. Data read from the middle of a
+  chunk used to reach the caller before authentication.
+* The legacy CFB quick-check prefix comparison for public-key session keys is
+  skipped on MDC-protected data, removing a decryption oracle and reporting
+  the failure at the MDC check instead.
+* Public-key session keys are validated during decryption: an empty session
+  key is rejected rather than used, ECDH padding lengths and ElGamal prime
+  sizes are checked before a buffer size is computed from them, and
+  zero-length X448 session keys are rejected at parse time.
+* Revocations and subkey bindings count only when made by an authorised
+  signer, a signing subkey needs its back-signature even when the binding
+  signature carries no key flags, and the critical bit of a subpacket is
+  honoured only in the hashed area — so a relayed copy of a key cannot be
+  made to say something its owner never signed.
+* Decompressed data is limited to 16 GiB by default during message
+  processing, adjustable per operation with the new
+  `rnp_op_verify_set_output_limit()`, and decompressed data and packet counts
+  are capped during dumping, so a decompression bomb cannot exhaust memory in
+  `rnp --list-packets`.
+* Cleartext secret key material stays in secure memory and is scrubbed through
+  the backend's secure allocator on every release: the raw key packet, the
+  OpenPGP and G10 secret key write buffers, and the encoded post-quantum
+  private keys.
+* On Windows, `rnp` and `rnpkeys` verify the signatures of the DLLs loaded
+  from their own directory at startup and refuse to run when one is not
+  validly signed, as defence in depth against DLL side-loading.
+* Obsolete Symmetrically Encrypted Data packets, which carry no integrity
+  protection, are refused by default as RFC 9580 recommends. Opt back in with
+  the `RNP_VERIFY_ALLOW_UNPROTECTED` flag or `--allow-unprotected`.
+
+== Interoperability
+
+* Messages encrypted to version 6 PKESK packets can be decrypted to version 4
+  ECDH Curve25519Legacy keys, including anonymous recipients — the shape
+  produced by rpgp-based clients such as Delta Chat.
+* A wrong password during decryption asks again, up to three attempts, rather
+  than failing after the first.
+* Keys with unknown or unsupported algorithms are skipped when a keyring
+  loads instead of failing the whole load, so the keys after them still load.
+* Signatures carrying an unknown critical subpacket parse and are marked
+  invalid rather than failing the import, as RFC 9580 requires.
+* The JSON output — `rnp_key_to_json()` and the packet dumps — now includes
+  the key and signature material of version 6 and post-quantum algorithms,
+  which it previously left empty.
+* Keys made with rnp 0.18.x using the provisional algorithm identifiers 105
+  to 119 are recognized and reported with their replacements, but cannot be
+  read: they must be generated again.
+
+== Packaging, provenance and platform coverage
+
+librnp no longer depends on json-c; JSON handling uses a vendored
+nlohmann/json header, which removes an external dependency for packagers and
+consumers. An installed librnp is consumable through `find_package(rnp)` and
+pkg-config with transitive dependencies resolved automatically.
+
+The release train around it also changed. Releases are produced by an
+automated tag-triggered workflow; artifacts are staged for SLSA provenance
+attestation; and SBOM manifests are written for every component of the
+prebuilt tarballs. Artifacts are published unsigned and signed afterwards on
+a controlled machine by `ci/release-sign.sh`, which verifies per-file
+checksums, checks the signing binaries, refuses a missing signer class or a
+signing key expiring within 90 days, and uploads the detached signatures — so
+the release key never reaches continuous integration. A monthly
+`key-lifecycle` workflow checks the published key 45 days ahead.
+
+The prebuilt static-library tarballs cover Linux (x86_64 and aarch64, glibc
+and musl), macOS on Apple Silicon, and Windows MSVC on x86_64, each with the
+Botan and OpenSSL backends where supported, built against Botan 3.14.1 and
+OpenSSL 3.6.5. Continuous integration coverage grew in the same cycle: ARM
+Linux, Alpine, Windows 2025 and Windows ARM64, macOS 26, Android and
+OpenHarmony cross-compiles, the secondary Linux architectures (riscv64,
+ppc64le, s390x, armv7, i686), a MemorySanitizer leg that fails on any report,
+and new fuzz targets for FFI operation sequences, message encryption and the
+key management, update and merge paths.
+
+Two documents are new upstream with this cycle: `SUPPORT.md`, listing the
+supported release streams and their support-until dates as the EU Cyber
+Resilience Act asks (Article 14), and `SECURITY.md`, listing the private
+vulnerability reporting channels alongside the live CSAF 2.0 and OpenVEX
+feeds. This prerelease is itself supported until 2028-12-08 (UTC), per the
+lifecycle record attached to the release.
+
+== Try it
+
+This is a release candidate, intended for broad testing before 0.19.0. Please
+try it — especially if you maintain a package, a binding, or a mail client —
+and report issues at
+https://github.com/rnpgp/rnp/issues[github.com/rnpgp/rnp].
+
+Detailed technical information and the complete list of changes are in the
+https://github.com/rnpgp/rnp/releases/tag/v0.19.0-rc.1[release notes for
+0.19.0-rc.1].
