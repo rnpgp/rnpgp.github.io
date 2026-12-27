@@ -9,6 +9,7 @@ const links = [
   { href: '/software/', label: 'Software' },
   { href: '/specs/', label: 'Specifications' },
   { href: '/blog/', label: 'Blog' },
+  { href: '/security/', label: 'Security' },
   { href: '/docs/', label: 'Manual' },
   { href: '/about/', label: 'About' },
 ];
