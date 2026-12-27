@@ -42,13 +42,13 @@ test('NewsML-G2 spoke emission and site canonicals', () => {
   const canonicalsByKey = new Map();
   for (const item of index.items) {
     const canonical = item.itemMeta?.canonical ?? '';
-    const slugKey = canonical.replace('https://www.rnpgp.org/blog/', '');
+    const slugKey = canonical.replace('https://www.rnpgp.org/blog/', '').replace(/\/$/, '');
     canonicalsByKey.set(slugKey, canonical);
   }
 
   for (const post of posts) {
     const key = `${post.date}-${post.slug}`;
-    const expectedCanonical = `https://www.rnpgp.org/blog/${key}`;
+    const expectedCanonical = `https://www.rnpgp.org/blog/${key}/`;
     assert.equal(canonicalsByKey.get(key), expectedCanonical);
     assert.ok(existsSync(join(outDir, 'articles', key, 'newsml.xml')), `missing article newsml.xml for ${key}`);
     assert.ok(existsSync(join(outDir, 'articles', key, 'body.md')), `missing article body.md for ${key}`);
@@ -68,7 +68,7 @@ test('NewsML-G2 spoke emission and site canonicals', () => {
   assert.equal(headlineItem.contentMeta?.headline, 'RNP: Open-source OpenPGP with post-quantum support');
   assert.equal(
     headlineItem.itemMeta?.canonical,
-    'https://www.rnpgp.org/blog/2026-12-11-rnp-openpgp-for-everyone',
+    'https://www.rnpgp.org/blog/2026-12-11-rnp-openpgp-for-everyone/',
   );
 
   // Acceptance (c): /blog listing shows real content including the launch post.
