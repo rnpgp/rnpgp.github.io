@@ -87,7 +87,7 @@ const latestRunUrl = `${repo}/actions/runs/${latestRun.run}`;
 const methodCards = [
   {
     title: 'Harness',
-    desc: 'rnp-bench measures librnp over the public FFI with google/benchmark; it is built off by default and enabled with BUILD_BENCHMARKS=ON. Every data-processing row uses a fixed deterministic 1 MiB payload; keys are generated unprotected so S2K cost never contaminates a timing, and the 1000-key public keyring is generated once into the build directory, never committed.',
+    desc: 'rnp-bench measures librnp over the public FFI with google/benchmark; it is off by default and enabled with BUILD_BENCHMARKS=ON. All data-processing rows except the short-payload verification row use a fixed deterministic 1 MiB payload; keys are generated unprotected so S2K cost never contaminates a timing, and the 1000-key public keyring is generated once into the build directory, never committed.',
   },
   {
     title: 'Machine',
