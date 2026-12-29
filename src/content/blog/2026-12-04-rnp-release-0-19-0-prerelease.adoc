@@ -141,6 +141,9 @@ change behaviour an application can observe:
   to 119 are recognized and reported with their replacements, but cannot be
   read: they must be generated again.
 
+The current interoperability matrix against GnuPG and rnp's own benchmark
+figures are published on link:/performance/[Performance and interoperability].
+
 == Packaging, provenance and platform coverage
 
 librnp no longer depends on json-c; JSON handling uses a vendored

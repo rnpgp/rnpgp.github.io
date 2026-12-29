@@ -365,6 +365,19 @@ in the release notes:
   be consumed through `find_package(rnp)` and pkg-config with transitive
   dependencies resolved automatically.
 
+== Interoperability and performance
+
+The interoperability matrix and the nightly benchmark results are published
+on link:/performance/[Performance and interoperability]. The matrix exchanges
+detached RSA and Ed25519 signatures, cleartext signatures, and RSA and
+Curve25519 encryption with GnuPG in both directions, and covers the version 6
+ML-DSA-65+Ed25519 signature and SEIPD v2 with ML-KEM-768+X25519 rows rnp runs
+on its own; the benchmark page reports rnp's own figures, the methodology and
+the machine. Both harnesses can be re-run from the repository — see
+https://github.com/rnpgp/rnp/blob/main/docs/interop.adoc[docs/interop.adoc] and
+https://github.com/rnpgp/rnp/blob/main/docs/benchmarks.adoc[docs/benchmarks.adoc].
+Cross-tool timings are not published.
+
 == Packaging, release engineering and CI
 
 * Prebuilt static-library tarballs are built against Botan 3.14.1 and OpenSSL

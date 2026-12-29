@@ -1,0 +1,463 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import SectionHeader from '@/components/SectionHeader.astro';
+import Prose from '@/components/Prose.astro';
+
+const repo = 'https://github.com/rnpgp/rnp';
+
+// Interoperability matrix — latest weekly run of .github/workflows/interop.yml
+// (run 52226508064, 2026-12-28, main at 96dd0795). Both backend legs
+// (Botan 3.14.1 and OpenSSL 3.6.5) reported the same twelve statuses; the
+// per-operation timings are a local-run option and are not published.
+const interopRun = {
+  id: '52226508064',
+  url: `${repo}/actions/runs/52226508064`,
+  date: '2026-12-28',
+  revision: '96dd0795',
+  gpg: '2.4.4',
+};
+
+const interopWithGpg = [
+  { scenario: 'Detached signature — RSA', direction: 'rnp → GnuPG' },
+  { scenario: 'Detached signature — RSA', direction: 'GnuPG → rnp' },
+  { scenario: 'Detached signature — Ed25519', direction: 'rnp → GnuPG' },
+  { scenario: 'Detached signature — Ed25519', direction: 'GnuPG → rnp' },
+  { scenario: 'Cleartext signature', direction: 'rnp → GnuPG' },
+  { scenario: 'Cleartext signature', direction: 'GnuPG → rnp' },
+  { scenario: 'Encryption — RSA (PKESK v3, SEIPD v1)', direction: 'rnp → GnuPG' },
+  { scenario: 'Encryption — RSA (PKESK v3, SEIPD v1)', direction: 'GnuPG → rnp' },
+  { scenario: 'Encryption — Curve25519', direction: 'rnp → GnuPG' },
+  { scenario: 'Encryption — Curve25519', direction: 'GnuPG → rnp' },
+];
+
+const interopRnpOnly = [
+  { scenario: 'Version 6 + ML-DSA-65+Ed25519 detached signature', direction: 'rnp → rnp' },
+  { scenario: 'SEIPD v2 (AEAD-OCB) with ML-KEM-768+X25519', direction: 'rnp → rnp' },
+];
+
+// rnp-bench — runs of .github/workflows/bench.yml. Values are
+// google/benchmark's cpu_time (CPU time per iteration) in milliseconds, read
+// from the rnp-bench-botan and rnp-bench-openssl artifacts. The rows are a
+// stable headline subset of the harness.
+const benchRows = [
+  { name: 'KeygenBench/Generate/0', label: 'Key generation — RSA-2048', note: 'random prime search; excluded from the gate' },
+  { name: 'KeygenBench/Generate/2', label: 'Key generation — Ed25519' },
+  { name: 'KeygenBench/Generate/4', label: 'Key generation — ML-DSA-65+Ed25519' },
+  { name: 'SigBench/Sign/1', label: 'Sign 1 MiB — Ed25519' },
+  { name: 'SigBench/Verify/1', label: 'Verify 1 MiB — Ed25519' },
+  { name: 'EncBench/Encrypt/1/0', label: 'Encrypt 1 MiB — SEIPD v1 (CFB), ECDH' },
+  { name: 'EncBench/Encrypt/1/1', label: 'Encrypt 1 MiB — SEIPD v2 (OCB), ECDH' },
+  { name: 'EncBench/Decrypt/1/0', label: 'Decrypt 1 MiB — SEIPD v1 (CFB), ECDH' },
+  { name: 'EncBench/Decrypt/1/1', label: 'Decrypt 1 MiB — SEIPD v2 (OCB), ECDH' },
+  { name: 'ArmorEncode', label: 'Armor encode — 1 MiB' },
+  { name: 'ArmorDecode', label: 'Armor decode — 1 MiB' },
+  { name: 'KeyringLoadBench/LoadPubring', label: 'Load — 1000-key public keyring (KBX)' },
+];
+
+interface BenchRun {
+  date: string;
+  run: string;
+  revision: string;
+  /** CPU time per iteration, in ms, in the order of benchRows. */
+  botan: string[];
+  openssl: string[];
+}
+
+const benchRuns: BenchRun[] = [
+  {
+    date: '2026-12-27',
+    run: '52147718753',
+    revision: '09898546',
+    botan: ['121.306', '0.526', '3.944', '3.546', '3.684', '44.556', '10.164', '44.249', '11.303', '1.692', '2.268', '236.331'],
+    openssl: ['40.664', '0.266', '2.814', '0.570', '0.585', '2.913', '0.316', '2.582', '0.335', '1.063', '1.412', '88.596'],
+  },
+  {
+    date: '2026-12-28',
+    run: '52216745320',
+    revision: '407259a4',
+    botan: ['110.945', '0.519', '3.484', '3.333', '3.375', '40.266', '9.205', '41.447', '10.472', '1.579', '2.106', '220.302'],
+    openssl: ['55.850', '0.442', '3.690', '0.802', '0.837', '4.370', '0.644', '5.688', '0.680', '1.574', '2.107', '156.270'],
+  },
+];
+
+const latestRun = benchRuns[benchRuns.length - 1];
+const latestRunUrl = `${repo}/actions/runs/${latestRun.run}`;
+
+const methodCards = [
+  {
+    title: 'Harness',
+    desc: 'rnp-bench measures librnp over the public FFI with google/benchmark; it is built off by default and enabled with BUILD_BENCHMARKS=ON. Every data-processing row uses a fixed deterministic 1 MiB payload; keys are generated unprotected so S2K cost never contaminates a timing, and the 1000-key public keyring is generated once into the build directory, never committed.',
+  },
+  {
+    title: 'Machine',
+    desc: 'GitHub-hosted ubuntu-24.04 runner (x86_64, 4 vCPUs), shared. google/benchmark records the clock it measures and the load average: 2.3 GHz and load about 4.3 at the 2026-12-28 runs, and 2.3 GHz (Botan) versus 4.2 GHz (OpenSSL) at the 2026-12-27 run. Absolute values vary with the runner instance and its neighbour load — the run-to-run comparison is the tracked signal.',
+  },
+  {
+    title: 'Backends',
+    desc: 'Botan 3.14.1 and OpenSSL 3.6.5, built from checksum-verified GitHub sources at the versions pinned in ci/prebuilt-versions.env (the runner distribution packages are below the post-quantum floor). Release build with ENABLE_PQC=ON, one nightly run per backend.',
+  },
+  {
+    title: 'Tracked signal',
+    desc: 'Each nightly run is compared with the most recent successful scheduled run, which acts as the rolling baseline: ci/bench_compare.py compares CPU time per benchmark and fails the job when one is more than 20% slower. The RSA key-generation rows (Generate/0 and Generate/1) perform a random prime search and are reported but never gate the run.',
+  },
+];
+---
+
+<BaseLayout
+  title="Performance and interoperability"
+  description="rnp's interoperability matrix against GnuPG, the version 6 and post-quantum rows rnp runs on its own, and rnp's own benchmark figures from the nightly runs — with the harness, the machine and the method."
+>
+  <PageHero
+    eyebrow="Performance — Interoperability"
+    title="Performance and interoperability"
+    description="What interoperates with GnuPG, what rnp does on its own for version 6 and post-quantum keys, and rnp's own benchmark figures from the nightly runs."
+  />
+
+  <!-- ============ INTEROPERABILITY ============ -->
+  <section class="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+    <SectionHeader
+      eyebrow="§ 01 — Interoperability"
+      title="rnp against GnuPG"
+      linkHref={`${repo}/blob/main/docs/interop.adoc`}
+      linkLabel="docs/interop.adoc"
+    />
+    <Prose>
+      <p>
+        The weekly matrix (<code>ci/interop_matrix.py</code>) exercises rnp against the system
+        GnuPG: the two implementations exchange signatures, cleartext messages and encrypted
+        messages in both directions, and the recovered payload is compared byte for byte after
+        every decrypt and cleartext verify. The rnp-only rows cover what GnuPG cannot speak yet:
+        version 6 keys, SEIPD v2 AEAD and the RFC 9980 post-quantum algorithms.
+      </p>
+      <p>
+        The latest run is <a href={interopRun.url}>{interopRun.date} (run {interopRun.id})</a>,
+        built from main at <code>{interopRun.revision}</code> against GnuPG {interopRun.gpg} on
+        both backends. All twelve rows pass with Botan 3.14.1 and with OpenSSL 3.6.5. Binary
+        scenarios use a 1 MiB payload and cleartext signatures a 64 KiB text payload; each row is
+        repeated three times.
+      </p>
+    </Prose>
+
+    <div class="mt-8 space-y-8">
+      <div>
+        <p class="mono-label mb-3">With GnuPG — both directions</p>
+        <div class="card overflow-x-auto">
+          <table class="w-full min-w-[40rem] border-collapse text-left">
+            <thead>
+              <tr class="border-b border-line bg-surface-dim">
+                <th class="mono-label px-5 py-3">Scenario</th>
+                <th class="mono-label px-5 py-3">Direction</th>
+                <th class="mono-label px-5 py-3">Botan 3.14.1</th>
+                <th class="mono-label px-5 py-3">OpenSSL 3.6.5</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              {
+                interopWithGpg.map((row) => (
+                  <tr class="transition-colors hover:bg-surface-dim">
+                    <td class="px-5 py-3.5 text-sm text-foreground">{row.scenario}</td>
+                    <td class="px-5 py-3.5 font-mono text-sm text-muted">{row.direction}</td>
+                    <td class="px-5 py-3.5">
+                      <span class="chip">pass</span>
+                    </td>
+                    <td class="px-5 py-3.5">
+                      <span class="chip">pass</span>
+                    </td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <p class="mono-label mb-3">rnp-only — version 6 and post-quantum</p>
+        <div class="card overflow-x-auto">
+          <table class="w-full min-w-[40rem] border-collapse text-left">
+            <thead>
+              <tr class="border-b border-line bg-surface-dim">
+                <th class="mono-label px-5 py-3">Scenario</th>
+                <th class="mono-label px-5 py-3">Direction</th>
+                <th class="mono-label px-5 py-3">Botan 3.14.1</th>
+                <th class="mono-label px-5 py-3">OpenSSL 3.6.5</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              {
+                interopRnpOnly.map((row) => (
+                  <tr class="transition-colors hover:bg-surface-dim">
+                    <td class="px-5 py-3.5 text-sm text-foreground">{row.scenario}</td>
+                    <td class="px-5 py-3.5 font-mono text-sm text-muted">{row.direction}</td>
+                    <td class="px-5 py-3.5">
+                      <span class="chip">pass</span>
+                    </td>
+                    <td class="px-5 py-3.5">
+                      <span class="chip">pass</span>
+                    </td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <p class="mt-6 max-w-3xl text-sm leading-relaxed text-muted">
+      Only the statuses are published. The per-operation times are a local-run option
+      (<code>--timings</code>) kept in the JSON result for internal tracking; no cross-tool timing
+      table is published. The latest statuses come from the uploaded
+      <code>interop-matrix-botan</code> and <code>interop-matrix-openssl</code> artifacts of
+      <a
+        href={interopRun.url}
+        class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+        >run {interopRun.id}</a
+      >.
+    </p>
+  </section>
+
+  <!-- ============ BENCHMARKS ============ -->
+  <section class="band-teal border-y border-line">
+    <div class="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+      <SectionHeader
+        eyebrow="§ 02 — Benchmarks"
+        title="rnp's own figures"
+        linkHref={`${repo}/blob/main/docs/benchmarks.adoc`}
+        linkLabel="docs/benchmarks.adoc"
+      />
+      <Prose>
+        <p>
+          <code>rnp-bench</code> measures rnp itself over its public FFI. Only rnp's own numbers
+          are tracked — these are not a comparison with another implementation. The figures below
+          are CPU time per iteration in milliseconds from the latest scheduled nightly run of
+          <code>bench.yml</code>: <a href={latestRunUrl}>{latestRun.date}, main at{' '}
+          <code>{latestRun.revision}</code> (run {latestRun.run})</a>, for the Botan and
+          OpenSSL backends.
+        </p>
+      </Prose>
+
+      <div class="mt-8">
+        <p class="mono-label mb-3">
+          Latest nightly — {latestRun.date} · run {latestRun.run}
+        </p>
+        <div class="card overflow-x-auto">
+          <table class="w-full min-w-[44rem] border-collapse text-left">
+            <thead>
+              <tr class="border-b border-line bg-surface-dim">
+                <th class="mono-label px-5 py-3">Benchmark</th>
+                <th class="mono-label px-5 py-3 text-right">Botan 3.14.1 (ms)</th>
+                <th class="mono-label px-5 py-3 text-right">OpenSSL 3.6.5 (ms)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              {
+                benchRows.map((row, i) => (
+                  <tr class="transition-colors hover:bg-surface-dim">
+                    <td class="px-5 py-3.5">
+                      <span class="text-sm text-foreground">{row.label}</span>
+                      <p class="mt-1 font-mono text-xs text-faint">
+                        {row.name}
+                        {row.note ? ` · ${row.note}` : ''}
+                      </p>
+                    </td>
+                    <td class="px-5 py-3.5 text-right font-mono text-sm tabular-nums text-foreground">
+                      {latestRun.botan[i]}
+                    </td>
+                    <td class="px-5 py-3.5 text-right font-mono text-sm tabular-nums text-foreground">
+                      {latestRun.openssl[i]}
+                    </td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-4 text-xs leading-relaxed text-faint">
+          CPU time per iteration (google/benchmark <code>cpu_time</code>), rounded to three
+          decimals as in the workflow’s comparison table. The rows are a stable headline subset;
+          the full result list is in the <code>rnp-bench-botan</code> and
+          <code>rnp-bench-openssl</code> artifacts of{' '}
+          <a
+            href={latestRunUrl}
+            class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+            >run {latestRun.run}</a
+          >.
+        </p>
+      </div>
+
+      <div class="mt-12">
+        <p class="mono-label mb-3">Nightly trend</p>
+        <div class="card overflow-x-auto">
+          <table class="w-full min-w-[48rem] border-collapse text-left">
+            <thead>
+              <tr class="border-b border-line bg-surface-dim">
+                <th class="mono-label px-5 py-3">Benchmark</th>
+                {
+                  benchRuns.map((r) => (
+                    <th class="mono-label px-5 py-3 text-right">
+                      Botan · {r.date}
+                    </th>
+                  ))
+                }
+                {
+                  benchRuns.map((r) => (
+                    <th class="mono-label px-5 py-3 text-right">
+                      OpenSSL · {r.date}
+                    </th>
+                  ))
+                }
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              {
+                benchRows.map((row, i) => (
+                  <tr class="transition-colors hover:bg-surface-dim">
+                    <td class="px-5 py-3.5 text-sm text-foreground" title={row.name}>
+                      {row.label}
+                    </td>
+                    {benchRuns.map((r) => (
+                      <td class="px-5 py-3.5 text-right font-mono text-sm tabular-nums text-foreground">
+                        {r.botan[i]}
+                      </td>
+                    ))}
+                    {benchRuns.map((r) => (
+                      <td class="px-5 py-3.5 text-right font-mono text-sm tabular-nums text-foreground">
+                        {r.openssl[i]}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-4 max-w-3xl text-xs leading-relaxed text-faint">
+          CPU time per iteration (ms). The 2026-12-27 columns are from the pre-merge run of{' '}
+          <a
+            href={`${repo}/actions/runs/52147718753`}
+            class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+            >run 52147718753</a
+          >, PR #2849 at commit <code>09898546</code> — the same tree as main
+          <code>407259a4</code>, which the first scheduled run to execute rnp-bench measured on
+          2026-12-28 (run 52216745320). No code changed between the two runs; the differences
+          are the shared runner's variance — google/benchmark reported a 2.3 GHz CPU clock on the
+          2026-12-28 runs, 2.3 GHz for the 2026-12-27 Botan run and 4.2 GHz for the 2026-12-27
+          OpenSSL run. The nightly series begins with the 2026-12-28 run, which established the
+          rolling baseline: each subsequent scheduled run is compared with the most recent
+          successful one, and a CPU time more than 20% above the baseline fails the job. Absolute
+          values vary with the shared runner; the run-to-run comparison is the tracked signal.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ METHOD ============ -->
+  <section class="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+    <SectionHeader
+      eyebrow="§ 03 — Method"
+      title="Method and machine"
+      linkHref={`${repo}/blob/main/docs/benchmarks.adoc`}
+      linkLabel="docs/benchmarks.adoc"
+    />
+    <div class="grid gap-6 md:grid-cols-2">
+      {
+        methodCards.map((c) => (
+          <div class="card flex flex-col p-7">
+            <h3 class="font-sans text-lg font-bold">{c.title}</h3>
+            <p class="mt-3 flex-1 text-sm leading-relaxed text-muted">{c.desc}</p>
+          </div>
+        ))
+      }
+    </div>
+    <p class="mt-6 max-w-3xl text-sm leading-relaxed text-muted">
+      The backend versions are pinned in
+      <a
+        href={`${repo}/blob/main/ci/prebuilt-versions.env`}
+        class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+        >ci/prebuilt-versions.env</a
+      >
+      and built from the sources and checksums in
+      <a
+        href={`${repo}/blob/main/ci/backend-sources.env`}
+        class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+        >ci/backend-sources.env</a
+      >. The workflow is
+      <a
+        href={`${repo}/blob/main/.github/workflows/bench.yml`}
+        class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+        >.github/workflows/bench.yml</a
+      >; the per-run comparison is written to the job summary.
+    </p>
+  </section>
+
+  <!-- ============ REPRODUCE ============ -->
+  <section class="band-teal border-y border-line">
+    <div class="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+      <SectionHeader
+        eyebrow="§ 04 — Reproduce"
+        title="Run the harnesses yourself"
+        linkHref={`${repo}/tree/main/ci`}
+        linkLabel="ci/ on GitHub"
+      />
+      <Prose>
+        <p>
+          Both harnesses are in the repository, need no data that is not regenerated locally, and
+          can be re-run by anyone. Build rnp, then run the interoperability matrix against your
+          system GnuPG (from <a href={`${repo}/blob/main/docs/interop.adoc`}>docs/interop.adoc</a>):
+        </p>
+        <pre><code>python3 ci/interop_matrix.py \
+  --rnp build/src/rnp/rnp \
+  --rnpkeys build/src/rnpkeys/rnpkeys \
+  --gpg "$(command -v gpg)" \
+  --repeats 3 \
+  --json interop.json \
+  --markdown interop.md</code></pre>
+        <p>
+          The benchmark harness is built with <code>BUILD_BENCHMARKS</code> (from
+          <a href={`${repo}/blob/main/docs/benchmarks.adoc`}>docs/benchmarks.adoc</a>) and can be
+          compared with an earlier result using <code>ci/bench_compare.py</code>:
+        </p>
+        <pre><code>cmake -B build -DBUILD_BENCHMARKS=ON -DCRYPTO_BACKEND=botan \
+  -DBUILD_SHARED_LIBS=on -DCMAKE_BUILD_TYPE=Release .
+cmake --build build --target rnp-bench -j2
+./build/src/benchmarks/rnp-bench \
+  --benchmark_out=results.json --benchmark_out_format=json
+python3 ci/bench_compare.py --baseline old.json --current results.json</code></pre>
+        <p>
+          The CI runs are in
+          <a href={`${repo}/blob/main/.github/workflows/interop.yml`}>interop.yml</a> (weekly,
+          Mondays, and on demand) and
+          <a href={`${repo}/blob/main/.github/workflows/bench.yml`}>bench.yml</a> (nightly and on
+          demand); both accept a manual dispatch from the Actions tab. The harness sources are
+          <a href={`${repo}/blob/main/ci/interop_matrix.py`}>ci/interop_matrix.py</a>,
+          <a href={`${repo}/blob/main/src/benchmarks`}>src/benchmarks</a> and
+          <a href={`${repo}/blob/main/ci/bench_compare.py`}>ci/bench_compare.py</a>.
+        </p>
+      </Prose>
+      <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <a href={`${repo}/actions/workflows/interop.yml`} class="card card-hover block p-6">
+          <p class="mono-label">Workflow</p>
+          <p class="mt-2 font-mono text-sm text-accent">interop.yml</p>
+          <p class="mt-1 text-xs text-muted">Weekly matrix statuses and artifacts</p>
+        </a>
+        <a href={`${repo}/actions/workflows/bench.yml`} class="card card-hover block p-6">
+          <p class="mono-label">Workflow</p>
+          <p class="mt-2 font-mono text-sm text-accent">bench.yml</p>
+          <p class="mt-1 text-xs text-muted">Nightly rnp-bench results and baseline</p>
+        </a>
+        <a href={`${repo}/blob/main/docs/interop.adoc`} class="card card-hover block p-6">
+          <p class="mono-label">Documentation</p>
+          <p class="mt-2 font-mono text-sm text-accent">docs/interop.adoc</p>
+          <p class="mt-1 text-xs text-muted">What the matrix covers and how to run it</p>
+        </a>
+        <a href={`${repo}/blob/main/docs/benchmarks.adoc`} class="card card-hover block p-6">
+          <p class="mono-label">Documentation</p>
+          <p class="mt-2 font-mono text-sm text-accent">docs/benchmarks.adoc</p>
+          <p class="mt-1 text-xs text-muted">What is measured and how the gate works</p>
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
