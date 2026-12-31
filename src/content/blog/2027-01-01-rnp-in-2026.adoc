@@ -1,0 +1,263 @@
+---
+layout: post
+title: "RNP in 2026: post-quantum OpenPGP in email, HSMs, smartcards and the road to 0.19"
+categories: news
+authors:
+  - name: Ronald Tse
+    email: ronald.tse@ribose.com
+    social_links:
+      - https://github.com/ronaldtse
+  - name: Nickolay Olshevsky
+    email: o.nickolay@gmail.com
+    social_links:
+      - https://github.com/ni4
+excerpt: >-
+  The RNP team wishes the community a happy New Year. In 2026 RNP implemented
+  RFC 9980 post-quantum cryptography in OpenPGP and turned version 6 and
+  post-quantum support on by default across the 0.19.0 release candidates,
+  added PKCS#11 HSM and OpenPGP smartcard support, completed rnpsop and libsopv,
+  closed the 0.15–0.18.1 record in one digest, and put the release workflow and
+  milestones in place for 0.19.0 to reach general availability in 2027.
+---
+
+As 2026 closes and 2027 begins, the RNP team thanks the contributors, issue
+reporters, testers, packagers and downstream maintainers who made the year's
+releases possible, and wishes the community a happy New Year. RNP opened 2026
+on 0.18.1 and closed it on 0.19.0-rc.2. In between the project implemented
+RFC 9980 post-quantum cryptography in OpenPGP and the RFC 9580 crypto-refresh,
+turned both on by default, added PKCS#11 HSM and OpenPGP smartcard support,
+completed the Stateless OpenPGP command line and a verification-only SOP
+library, folded the four-year 0.15–0.18.1 record into one digest post, and
+documented the release process and milestones that carry 0.19.0 to general
+availability in 2027.
+
+== 2026 in review
+
+=== The record from 0.15 to 0.18.1
+
+On 28 December the site published
+link:/blog/2026-12-28-rnp-0-15-to-0-18-1-release-train/[RNP 0.15 to 0.18.1:
+four years of OpenPGP releases, two backends and four CVEs], folding eleven
+release posts from 0.15.0 (April 2021) to 0.18.1 (November 2025) into one
+digest. It records the second cryptography backend that 0.16.0 added beside
+Botan — OpenSSL — and the algorithm policy that became data a deployer can
+read and change. It also records four CVEs fixed in three security releases:
+CVE-2021-33589 in 0.15.1, where a key stayed unprotected after a later
+protection call; CVE-2023-29479 and CVE-2023-29480 in 0.16.3, both found by
+fuzzing; and CVE-2025-13470 in 0.18.1, which forced the retraction of 0.18.0
+because public-key-encrypted messages used session keys that were not
+cryptographically random. Upstream Thunderbird was not affected by the last,
+because its binaries bundled 0.17.1; distribution builds linked against a
+system RNP 0.18.0 were.
+
+=== 0.19.0-rc.1: post-quantum cryptography by default
+
+On 4 December Ribose announced the prerelease in the press release
+https://www.businesswire.com/news/home/20261204188680/en/Riboses-RNP-Brings-Post-Quantum-Cryptography-to-Email[Ribose's RNP brings post-quantum cryptography to email],
+republished on this site as
+link:/blog/2026-12-11-rnp-openpgp-for-everyone/[RNP: Open-source OpenPGP with
+post-quantum support]. The release itself,
+https://github.com/rnpgp/rnp/releases/tag/v0.19.0-rc.1[0.19.0-rc.1], was
+tagged on 8 December and announced in
+link:/blog/2026-12-04-rnp-release-0-19-0-prerelease/[RNP 0.19.0-rc.1
+prerelease: post-quantum cryptography for OpenPGP].
+
+The release implemented RFC 9980, "Post-Quantum Cryptography in OpenPGP"
+(June 2026), and flipped two defaults. The crypto-refresh of OpenPGP
+(RFC 9580: version 6 keys and signatures, AEAD-protected version 2 SEIPD
+messages, Argon2 key protection) became the default where the backend and the
+recipients allow it. Post-quantum cryptography became the default through
+`ENABLE_PQC=Auto`, which turns on when Botan 3.10+ or OpenSSL 3.5+ provides
+the algorithms and off with a notice otherwise; `ENABLE_PQC=ON` makes missing
+support a build error rather than a silent fallback. The OpenSSL backend
+gained the crypto-refresh and the post-quantum algorithms, so neither feature
+is limited to Botan; standalone Ed448 and X448, the NIST and Brainpool
+composites of draft-ietf-openpgp-nist-bp-comp (algorithm identifiers 37 to
+44), GCM alongside OCB, and `rnpkeys --generate-key --alg/--sub-alg` joined
+the set.
+
+The prerelease enabled Thunderbird's post-quantum pilot — Thunderbird is the
+only major email client with OpenPGP end-to-end encryption today — and paired
+the new code paths with hardening: AEAD plaintext is released only after its
+chunk tag verifies; public-key session keys are validated during decryption;
+revocations and subkey bindings count only when made by an authorised signer;
+decompressed data is bounded at 16 GiB by default; obsolete Symmetrically
+Encrypted Data packets without integrity protection are refused by default;
+and on Windows the tools verify the signatures of the DLLs loaded from their
+own directory at startup.
+
+=== 0.19.0-rc.2: HSMs, smartcards and a complete Stateless OpenPGP
+
+Tagged on 24 December and announced on 25 December in
+link:/blog/2026-12-25-rnp-release-0-19-0-rc2/[RNP 0.19.0-rc.2: post-quantum
+OpenPGP, HSMs and smartcards], the second candidate supersedes rc.1 and
+gathers every change developed for the 0.19 series since 0.18.1. Three
+families stand out.
+
+* **Keys in HSMs and on smartcards.** `rnp_key_set_pkcs11()` binds a key to a
+  PKCS#11 token object and delegates RSA, ECDSA and EdDSA signing and RSA and
+  ECDH decryption to the token through a runtime-loaded module configured with
+  `rnp_ffi_set_pkcs11_module()`; the private key material stays in the HSM.
+  OpenPGP smartcards work over PC/SC: card-backed signing, certification,
+  expiration updates, revocation and decryption, the `rnp_token_*` management
+  API for status, PINs, KDF, reset and erase, and on-card key generation and
+  import, with raw card algorithm attributes and an extensible algorithm
+  handler registry.
+* **A complete Stateless OpenPGP surface.** `rnpsop` now covers the full
+  command set — `armor`, `dearmor`, `inline-detach`, `sign`, `inline-sign`,
+  `encrypt`, `decrypt`, `generate-key`, `revoke-key`, `certify-userid`,
+  `merge-certs`, `change-key-password`, `extract-cert`, `validate-userid` and
+  `update-key` — with `rfc4880`, `rfc9580` and `rfc9980` key-generation
+  profiles. `libsopv` implements the verification-only SOP C API version 1.2,
+  including `validate-userid` and Identity Equivalence Sets.
+* **Safer defaults and an algorithm inventory.** The security profile is
+  action-aware, with separate rules for signing, encryption, decryption and
+  key generation. Legacy PKCS#1 v1.5 encryption is rejected for new
+  encryption by default, symmetrically encrypted data without integrity
+  protection is refused, the 64-bit block ciphers are scoped to decryption,
+  and `rnp --capabilities` emits a JSON report from a single algorithm
+  registry. The external `json-c` dependency was replaced by a vendored
+  `nlohmann/json` header.
+
+The candidate is the work of 48 contributors: 18 people opened pull requests,
+37 reported issues and 7 did both. Prebuilt static-library tarballs are
+published for Linux (x86_64 and aarch64, glibc and musl), macOS Apple Silicon
+and Windows x86_64, with the Botan and OpenSSL backends where supported; each
+tarball carries a SHA-256 checksum, CycloneDX and SPDX SBOM manifests and two
+detached OpenPGP signatures, `.asc` from the classical signing subkeys and
+`.pq.asc` from the post-quantum signing key, alongside SLSA build-provenance
+attestations. The release page carries 126 assets.
+
+=== The site and the record
+
+The site gained a link:/security/[security and assurance page] and a
+link:/verify/[verify-a-release guide] on 27 December, a
+link:/performance/[performance and interoperability page] on 29 December, and
+the structured news feed, baseline conformance gate and product overview that
+this site shares with the rest of the Ribose network. The interoperability matrix exchanges
+detached RSA and Ed25519 signatures, cleartext signatures, and RSA and
+Curve25519 encryption with GnuPG in both directions, and covers the version 6
+ML-DSA-65+Ed25519 signature and SEIPD v2 with ML-KEM-768+X25519 rows that RNP
+runs on its own; the benchmark page reports RNP's own figures, the methodology
+and the machine.
+
+=== Between rc.2 and the new year
+
+Work on `main` continued through the last week of December: a security policy
+v2 decision engine, FIPS-approved S2K enforcement, TPM ECC keys and TPM policy
+authorization, `rnpsop` draft-17 conformance fixes, timestamp signatures
+(signature type 0x40), designated revokers, preservation of raw OpenPGP packet
+bytes, a keyring cache for signature validation, a redesigned `rnpkeys
+--list-keys`, `--unwrap` for outer stream layers, for-your-eyes-only message
+handling, an offline-primary export, Windows NSIS and WiX installers, and
+cppcheck and clang-tidy baselines. On 31 December the changelog and release
+documentation were updated for 0.19.0. The final 0.19.0 tag does not exist
+yet: the published release candidate remains 0.19.0-rc.2 and stable remains
+0.18.1. At the year end the issue tracker is empty and one pull request is
+open, #2964, a refactor to read signature subpackets with bounds checks.
+
+== The 2027 programme
+
+Two things define the RNP programme for 2027: finishing 0.19.0, and the
+release cadence that follows it.
+
+=== 0.19.0 general availability
+
+The release candidate is published for broad testing before the final 0.19.0
+release. The checklist that gates it is in
+https://github.com/rnpgp/rnp/blob/main/docs/develop/release-workflow.adoc[docs/develop/release-workflow.adoc]:
+version numbers updated in `docs/installation.adoc` and `SUPPORT.md`;
+`CHANGELOG.md` updated with the `Unreleased` section renamed; `version.txt`
+updated on the release branch; cached man pages regenerated; required CI green
+on the supported matrix, sanitizers, fuzzers and benchmark comparison; an
+annotated tag `vX.Y.Z` pushed; the tag-triggered release workflow completed
+with the source tarball, prebuilt static-library tarballs, SBOMs, `NOTICE` and
+`lifecycle.json`; every artifact signed locally with `ci/release-sign.sh` and
+both `.asc` and `.pq.asc` signatures attached; `gh attestation verify`
+passing; and the downstream channels — Homebrew, Chocolatey, vcpkg and the
+distributions — updated. The `Unreleased` changelog section on `main` is the
+text that becomes the 0.19.0 notes.
+
+=== The repository roadmap
+
+The release process is now documented rather than implied. The 2021 roadmap
+discussion, #1119, was closed on 30 December as superseded by the release
+documentation and by GitHub milestones, which is where scheduled work is
+tracked: `v0.19.0` (the RC2 scope, with the former v0.19.1 and v0.20.0 plans
+folded into it), `v0.19.1` (the patch release for the 0.19 train), `v0.20.0`
+(feature work after the 0.19.0 line), `v0.21.0` — described as the 0.21 train,
+planned for the second half of 2027 — `Next releases`, and `Future`, the
+unscheduled list that is revisited at each roadmap review. The milestone
+queues emptied through December as the 0.19.0 work landed: every milestone
+shows no open items at the year end.
+
+The repository also records the dates the work answers:
+
+* **Support policy.** `SUPPORT.md` declares a two-year support window from the
+  latest release of each stream: 0.18.x is supported until 21 November 2027,
+  0.17.x reached end of life on 14 May 2026, and 0.18.0 is retracted,
+  unsupported and must not be used. Security fixes are released as patch
+  versions on the active stream; new features are developed on `main` for the
+  next stream.
+* **Cryptography and compliance.** The roadmap driver in the repository's
+  documents is the CRA and the CBOM. `docs/cbom.adoc` notes that CISA guidance
+  on the minimum elements of a Cryptography Bill of Materials is expected
+  around 19 March 2027, that the EU Cyber Resilience Act's main obligations
+  apply from December 2027, and that the June 2026 executive order sets
+  post-quantum migration deadlines of 31 December 2030 for key establishment and
+  31 December 2031 for signatures. RNP already generates a per-build CycloneDX CBOM from its single
+  algorithm registry (`cmake --build build --target cbom`), and attaches it to
+  release builds; the CI step for it is drafted and awaits an owner decision.
+* **Crypto backends.** `docs/crypto-backends.adoc` tracks Botan 4, expected
+  around mid-2027, beside the supported Botan 3 and OpenSSL 3 lines.
+* **Signing keys.** `key-lifecycle.yml` checks the published release key on the
+  first day of every month and fails when a key expires within 45 days or a
+  signer class is missing; the classical signing class is an interim fallback
+  that must be retired by 2030.
+
+== What remains outside the current work
+
+The limits are stated in the same place as the claims, and they have not
+changed with the release candidates.
+
+* **0.19.0 is a release candidate, not a release.** There is no `v0.19.0` tag
+  yet, and stable remains 0.18.1 until it is cut. The man pages and software
+  documentation rendered on this site are pinned to the v0.18.1 tag until
+  then.
+* **Upgrading has deliberate breaks.** PKCS#1 v1.5 encryption is rejected for
+  new encryption unless `--allow-legacy-encryption`, the `rnpsop`
+  `compatibility` profile or an explicit security rule opts back in;
+  integrity-unprotected SEIPD is refused unless `--allow-unprotected` or
+  `RNP_VERIFY_ALLOW_UNPROTECTED`; the deprecated 64-bit block ciphers are
+  limited to decryption; SHA-1 signature generation is governed by explicit
+  signing rules; and text signatures now canonicalise only LF and CRLF line
+  endings, so signatures from older implementations that collapsed repeated
+  carriage returns no longer verify.
+* **Post-quantum keys from the provisional era cannot be read.** Keys created
+  with rnp 0.18.x under the provisional algorithm identifiers 105 to 119 must
+  be generated again; they are recognised and reported with their replacements,
+  not parsed.
+* **The CBOM target is opt-in.** No CBOM is generated or validated by default,
+  and its CI step is not enabled; validating the output against the CycloneDX
+  schema additionally needs the `jsonschema` module.
+* **No cross-tool timings.** The interoperability matrix and benchmark page
+  report RNP's own figures, the methodology and the machine; cross-tool
+  timings are not published.
+* **No single ROADMAP document.** Scheduled work lives in the milestones and
+  the release workflow document; the issue tracker is empty at the year end.
+
+== Thanks, and where to start
+
+The RNP team is grateful to the 48 contributors to 0.19.0-rc.2 — the 18 who
+opened pull requests, the 37 who reported issues, and those who did both — to
+MTG AG and Mozilla for their support of the post-quantum work, and to
+everyone who tests a release candidate before a release is cut. Testers who
+find a problem can report it at
+https://github.com/rnpgp/rnp/issues[github.com/rnpgp/rnp].
+
+* Releases and source: https://github.com/rnpgp/rnp/releases[github.com/rnpgp/rnp/releases]; the candidate to test is
+  https://github.com/rnpgp/rnp/releases/tag/v0.19.0-rc.2[RNP 0.19.0-rc.2]
+* Verification: link:/verify/[verify a release] and the link:/openpgp-keys/[RNP release signing keys]
+* Assurance: link:/security/[security and assurance] and link:/performance/[performance and interoperability]
+* Documentation: link:/software/rnp/[the RNP software overview] and link:/docs/[the command-line and library man pages]
+* The 2026 record: link:/blog/2026-12-04-rnp-release-0-19-0-prerelease/[0.19.0-rc.1], link:/blog/2026-12-25-rnp-release-0-19-0-rc2/[0.19.0-rc.2] and link:/blog/2026-12-28-rnp-0-15-to-0-18-1-release-train/[the 0.15–0.18.1 digest]
