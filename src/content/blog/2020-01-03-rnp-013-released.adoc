@@ -9,23 +9,22 @@ authors:
     social_links:
       - https://github.com/ni4
 excerpt: >-
-  The latest version of the RNP library extends FFI and CLI interfaces, giving more
-  flexibility and control to the user.
+  RNP 0.13.0 extends the FFI and CLI with key generation, output and
+  packet-inspection calls you can use from C.
 redirect_from:
   - /blog/03-01-2020/rnp-013-released/
 ---
 
-RNP 0.13.0 brings substantial improvements to the Foreign Function Interface
-(FFI) and command-line tools, while also addressing important stability and
-security issues. This release focuses on providing developers with more powerful
-and flexible APIs while improving the overall robustness of the library.
+RNP 0.13.0 adds key generation, key management, output and packet-inspection
+calls to the Foreign Function Interface (FFI), and fixes several stability and
+security bugs. If you build against librnp, read the FFI additions first; they
+remove the need to build JSON documents for key generation.
 
 == Introduction
 
-This release represents a significant step forward in RNP's evolution as a
-developer-friendly OpenPGP implementation. The extensive FFI enhancements
-provide developers with more granular control over cryptographic operations,
-while stability improvements ensure reliable operation in various scenarios.
+The FFI changes give you more control over keys and data without adding new
+layers. The stability fixes below matter just as much: two of them are a
+double-free and an infinite loop reached from parsing armored input.
 
 The release is dated 2019-12-31 in the project changelog and was announced here
 on 2020-01-03.
@@ -103,7 +102,7 @@ touching the tools, or ship the tools without the development files.
 
 == 0.13.1 followed two weeks later
 
-If you are running 0.13.0, move to 0.13.1. Released on 2020-01-15, it fixes
+If you're running 0.13.0, move to 0.13.1. Released on 2020-01-15, it fixes
 issue #1030, in which `rnpkeys` would generate unprotected secret keys — a key
 generation that produces a key with no passphrase protection is worse than a
 refusal, because the user believes the key is protected. That fix is why 0.13.1
@@ -128,7 +127,7 @@ four CVEs fixed in that span.
 * Display 'ssb' for secret subkeys
 
 
-== Foreign Function Interface (FFI) enhancements
+== Foreign Function Interface (FFI) additions
 
 === Key generation and management
 
@@ -193,15 +192,15 @@ New functions:
 
 == Looking ahead
 
-RNP 0.13.0 establishes a stronger foundation for developers through:
+RNP 0.13.0 adds:
 
-* More comprehensive FFI capabilities
-* Better stability and security
-* Improved packaging
-* Enhanced usability
+* FFI calls for key generation, key management, output and packet inspection
+* Fixes for the armor parsing and signature revocation bugs listed above
+* Split RPM packages: `librnp0`, `librnp0-devel` and `rnp0`
+* Non-JSON key generation and caller-supplied output
 
-These improvements demonstrate RNP's commitment to providing a robust and
-developer-friendly OpenPGP implementation.
+You can call `rnp_supports_feature` and `rnp_supported_features` to check what
+your build supports at runtime.
 
 For detailed technical information and the complete list of changes, please
 visit the https://github.com/rnpgp/rnp/releases/tag/v0.13.0[release page].

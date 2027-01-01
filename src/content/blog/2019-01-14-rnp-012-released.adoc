@@ -9,60 +9,54 @@ authors:
     social_links:
       - https://github.com/ronaldtse
 excerpt: >-
-  Added support for extra ECC curves (Brainpool p256, p384, p512, secp256k1,
-  x25519). Extended FFI with AEAD support and a bunch of examples. CLI
-  functionality extended with `-f` command, allowing to load keys from a file.
+  Adds Brainpool, secp256k1 and x25519 curves, AEAD support in the FFI,
+  and a `-f` option for loading keys from a file.
 redirect_from:
   - /blog/14-01-2019/rnp-012-released/
 ---
 
-RNP 0.12.0 significantly expands cryptographic capabilities with support for
-additional elliptic curves, introduces AEAD encryption support, and enhances
-both the FFI and CLI interfaces.
-
-This release also includes important fixes for key handling and signature
-validation.
+RNP 0.12.0 adds support for additional elliptic curves and for AEAD encryption
+through the FFI. It also extends the CLI, and includes fixes for key handling
+and signature validation. If you use RNP through the FFI, the new AEAD calls
+and the per-signature hash and time controls are the main changes.
 
 == Introduction
 
-This release marks a major expansion in RNP's cryptographic capabilities,
-particularly in the area of
-https://en.wikipedia.org/wiki/Elliptic_curve_cryptography[elliptic curve cryptography].
-The addition of new curves and AEAD support, combined with
-improved developer interfaces, makes RNP more versatile and secure for a wider
-range of applications.
+The release expands RNP's
+https://en.wikipedia.org/wiki/Elliptic_curve_cryptography[elliptic curve
+cryptography] support. The new curves matter if you work in environments that
+require Brainpool or secp256k1, or need x25519 for key exchange. AEAD adds
+authenticated encryption to the FFI, where before it was only available through
+the command-line tools.
 
 Key highlights:
 
-* Added support for extra ECC curves (Brainpool p256, p384, p512, secp256k1, x25519).
-* CLI functionality extended with `-f` command, allowing to load keys directly from a file.
-* FFI enhancements for AEAD support.
+* Added support for additional ECC curves (Brainpool p256, p384, p512, secp256k1, x25519).
+* `rnp` can now load keys directly from a file with `-f`/`--keyfile`.
+* FFI support for AEAD encryption.
 
 Other highlights:
 
-* Dependency upgrade: Botan 2.8+.
-* Enhanced key grip calculations across various key types.
+* Botan 2.8 or later is now required.
+* Updated key grip calculations for several key types.
 * Improved handling of SM2 signatures for hashing the message. See comment in https://github.com/rnpgp/rnp/issues/436[issue #436].
 * Added support for G10 ECC keys.
-* Enhanced dumping logic for partial-length packets, ensuring accurate handling.
+* Fixes to partial-length packet dumping so packets are shown accurately.
 
 
-== Cryptographic enhancements
+== Cryptographic changes
 
 === Extended ECC support
 
-The release adds support for several important elliptic curves.
-
-RNP supports the https://datatracker.ietf.org/doc/html/rfc6637[RFC 6637]
-specification which details the implementation and usage of ECC curves in
-OpenPGP.
-
-The new implemented curves provide:
+The release adds support for several elliptic curves used in OpenPGP. RNP
+implements the https://datatracker.ietf.org/doc/html/rfc6637[RFC 6637]
+specification, which defines how ECC curves are used in OpenPGP. The new curves
+give you:
 
 * More flexibility in curve selection
 * Better compliance with various standards
-* Enhanced interoperability
-* Improved performance options
+* Interoperability with more implementations
+* A choice of performance characteristics
 
 ==== Brainpool curves
 
@@ -87,9 +81,9 @@ BSI-approved algorithms. Their implementation in RNP follows the
 https://datatracker.ietf.org/doc/html/rfc5639[RFC 5639] and enables both ECDSA
 (for signatures) and ECDH (for encryption) operations.
 
-The inclusion of Brainpool curves enhances RNP's ability to serve European
-markets and organizations requiring BSI-approved cryptographic algorithms while
-maintaining full interoperability within the OpenPGP ecosystem.
+With Brainpool support, RNP can be used in European markets and organizations
+that require BSI-approved cryptographic algorithms, while keeping
+interoperability within the OpenPGP ecosystem.
 
 ==== secp256k1
 
@@ -111,8 +105,8 @@ Key characteristics of secp256k1 include:
 
 In OpenPGP applications, secp256k1 serves dual purposes - it can be used both for ECDSA digital
 signatures and ECDH key exchange operations, following the
-https://datatracker.ietf.org/doc/html/rfc6637[RFC 6637] specifications. Its implementation in RNP
-enables users to leverage the same high-performance cryptographic primitives used in blockchain
+https://datatracker.ietf.org/doc/html/rfc6637[RFC 6637] specifications. With secp256k1 in RNP,
+you can use the same high-performance cryptographic primitives used in blockchain
 applications while maintaining full compatibility with the OpenPGP ecosystem.
 
 The curve's efficiency comes from its specific parameters that enable particularly fast implementation
@@ -123,10 +117,10 @@ establishing itself as a trusted option for high-security applications.
 
 ==== x25519
 
-The x25519 curve, designed by Daniel J. Bernstein, represents a significant
-advancement in elliptic curve cryptography. It is specifically optimized for the
-Montgomery ladder implementation of elliptic curve Diffie-Hellman (ECDH) key
-exchange, as specified in https://cr.yp.to/ecdh/curve25519-20060209.pdf[curve 25519].
+The x25519 curve, designed by Daniel J. Bernstein, is a widely used curve
+optimized for the Montgomery ladder implementation of elliptic curve
+Diffie-Hellman (ECDH) key exchange, as specified in
+https://cr.yp.to/ecdh/curve25519-20060209.pdf[curve 25519].
 
 Key characteristics of x25519 include:
 
@@ -135,18 +129,14 @@ Key characteristics of x25519 include:
 * Resistant to various side-channel attacks due to its constant-time implementation
 * Widely adopted in protocols like TLS 1.3, Signal, and Wireguard
 
-In OpenPGP applications, x25519 is particularly valuable for secure key exchange
-operations, offering an excellent balance of security and performance. Its
-inclusion in RNP, following
+In OpenPGP applications, x25519 is used for key exchange and gives a practical
+balance of security and speed. Its inclusion in RNP, following
 https://datatracker.ietf.org/doc/html/draft-ietf-openpgp-crypto-refresh#name-curves-for-elliptic-curve-pu[OpenPGP specification],
 enables modern, high-performance encrypted communications while
 maintaining compatibility with the OpenPGP ecosystem.
 
-Additionally, the x25519 curve strengthens the overall security framework,
-ensuring efficient and robust encryption methods are employed across various
-applications. It also positions RNP as a leader in the adoption of contemporary
-cryptographic practices, facilitating secure communication in today’s digital
-landscape.
+With x25519, key exchange uses a curve that is also deployed in TLS 1.3,
+Signal and WireGuard, while staying within the OpenPGP ecosystem.
 
 
 == Dependency updates
@@ -154,63 +144,59 @@ landscape.
 === Botan upgrade requirement
 
 Starting with this release, RNP requires https://botan.randombit.net/[Botan] 2.8
-or higher as its cryptographic backend. This upgrade represents a significant
-step forward in RNP's cryptographic capabilities and performance.
+or higher as its cryptographic backend.
 
-Botan 2.8+ brings several crucial improvements:
+Botan 2.8 brings:
 
 * Modern cryptographic implementations, including optimized ECC operations and AEAD support
-* Enhanced security features and fixes for known vulnerabilities
+* Security fixes and updates for known vulnerabilities
 * Improved performance through optimized algorithms and better hardware acceleration
-* More comprehensive API support, enabling better integration and feature expansion
+* Broader API support for integration and new features
 
-For users, this upgrade means:
+For you, the upgrade means:
 
-* Stronger security guarantees through up-to-date cryptographic implementations
+* Current cryptographic implementations with their security fixes
 * Better performance in key operations, especially with modern CPU features
 * Access to newer cryptographic algorithms and modes
 * Improved stability and reliability
 
-While this change requires updating existing Botan installations, the benefits
-in security and performance make this upgrade essential for modern cryptographic
-applications. For installation instructions, see the
+You will need to update existing Botan installations before building RNP
+0.12.0. Installation instructions are in the
 https://botan.randombit.net/handbook/building.html[Botan installation guide].
 
 
-== Foreign Function Interface (FFI) enhancements
+== Foreign Function Interface (FFI) additions
 
 === AEAD
 
 https://en.wikipedia.org/wiki/Authenticated_encryption[Authenticated Encryption with Associated Data (AEAD)]
-is now fully supported through FFI, having been available through the CLI. This
-expansion brings modern encryption capabilities to developers integrating RNP
-into their applications.
+is now available through the FFI; before this release it was available only
+through the CLI. If you integrate RNP into an application, you can now use AEAD
+encryption directly.
 
-AEAD provides both confidentiality and authenticity of encrypted data, making it
-a crucial feature for secure communications. The implementation follows
+AEAD provides confidentiality and authenticity for encrypted data. The
+implementation follows
 https://datatracker.ietf.org/doc/html/draft-ietf-openpgp-rfc4880bis[RFC 4880bis],
-ensuring interoperability while providing strong security guarantees.
+keeping interoperability with existing OpenPGP implementations.
 
-The FFI enhancements in this release include:
+The FFI changes in this release include:
 
-* Comprehensive AEAD support for programmatic encryption operations
-* New example code demonstrating common usage patterns
-* Fixed regression issues with direct subkey loading
-* Implementation of per-signature hash and timing controls
-* Extended API documentation and usage examples
+* AEAD support for programmatic encryption
+* New example code for common usage patterns
+* Fixes for direct subkey loading
+* Per-signature hash and time controls
+* Expanded API documentation and examples
 
-These improvements particularly benefit:
+This matters if you:
 
-* Developers integrating RNP into their applications
-* Systems requiring high-performance authenticated encryption
-* Applications needing fine-grained control over cryptographic operations
-* Projects requiring modern encryption standards compliance
+* Integrate RNP into an application
+* Run systems that need authenticated encryption at high throughput
+* Need fine-grained control over cryptographic operations
+* Work on projects that must meet modern encryption standards
 
-The expanded FFI capabilities make RNP more accessible as a cryptographic
-library while maintaining its security standards and OpenPGP compliance.
-
-Extensive FFI-AEAD examples are provided to help developers quickly integrate AEAD
-encryption into their applications.
+The FFI now covers the AEAD operations the CLI already had, with the same
+OpenPGP wire format. FFI-AEAD examples are provided to help you add AEAD
+encryption to an application.
 
 === Other improvements
 
@@ -219,63 +205,62 @@ encryption into their applications.
 
 === Implemented support for per-signature hash and creation/expiration time
 
-This release implements support for per-signature hash and creation/expiration time.
+This release implements support for per-signature hash and creation/expiration
+time.
 
 Specifically, the FFI provides fine-grained control over signature creation,
-allowing developers to specify:
+letting you specify:
 
 * Custom hash algorithms for individual signatures
 * Creation time for signatures
 * Expiration time for signatures
 
-This enhancement follows https://tools.ietf.org/html/rfc4880[RFC 4880]
-specifications for signature creation timestamps and provides greater
+These settings follow https://tools.ietf.org/html/rfc4880[RFC 4880]
+specifications for signature creation timestamps and provide greater
 flexibility in signature generation.
 
-Key benefits include:
+With these controls, you can:
 
-* Better control over signature properties
-* Support for specific compliance requirements
-* Enhanced timestamp accuracy
-* Improved signature verification capabilities
+* Set signature properties explicitly
+* Meet specific compliance requirements
+* Record the creation and expiration times you need
+* Verify signatures against the expected hash and time window
 
-The implementation is particularly valuable for:
+It is useful for:
 
-* Applications requiring precise signature timing
+* Applications that need precise signature timing
 * Systems with specific hash algorithm requirements
 * Compliance-focused implementations
 * Long-term document signing solutions
 
-This feature enables developers to create more precise and compliant signature
-implementations while maintaining full OpenPGP compatibility. Example code
-demonstrating these capabilities is available in the FFI documentation.
+This feature lets developers create precise, compliant signatures while keeping
+full OpenPGP compatibility. You'll find example code in the FFI documentation.
 
 
 == Key handling improvements
 
 === Support for G10 ECC keys
 
-This release adds support for G10 format ECC keys, expanding RNP's compatibility
-with various OpenPGP implementations. G10 is the native key format used by
-GnuPG 2.x, making this addition particularly important for interoperability.
+This release adds support for G10 format ECC keys. G10 is the native key format
+used by GnuPG 2.x, so this improves interoperability if you share keys with
+GnuPG 2.x.
 
 Key features of G10 ECC key support:
 
-* Full compatibility with GnuPG 2.x key storage
-* Support for all implemented ECC curves
-* Seamless import and export capabilities
-* Proper handling of secret key material
+* Compatibility with GnuPG 2.x key storage
+* Support for every ECC curve RNP implements
+* Import and export of G10 ECC keys
+* Handling of secret key material
 
-This enhancement is particularly beneficial for:
+This helps if you:
 
-* Systems migrating from GnuPG
-* Multi-implementation environments
-* Key management systems
-* Cross-platform applications
+* Migrate from GnuPG
+* Run multiple OpenPGP implementations
+* Manage keys across systems
+* Build cross-platform applications
 
-The implementation follows the GnuPG key storage specification, ensuring
-reliable key handling across different OpenPGP implementations while maintaining
-security standards.
+The implementation follows the GnuPG key storage specification, so keys read or
+written by RNP stay compatible with GnuPG's format.
 
 === Other improvements
 
@@ -284,7 +269,7 @@ security standards.
 * More accurate key identification
 
 
-== Command-line interface enhancements
+== Command-line interface changes
 
 === `rnp`
 
@@ -305,7 +290,7 @@ security standards.
 
 == Debugging tools
 
-Enhanced debugging capabilities in redumper:
+Redumper now has:
 
 * Fingerprint and grip dumping
 * Better packet listings
@@ -314,24 +299,22 @@ Enhanced debugging capabilities in redumper:
 
 == Technical improvements
 
-Significant codebase improvements:
+Internal changes include:
 
 * Removed legacy code
 * Better packet handling
 * Improved error handling
-* Enhanced maintainability
+* Easier maintenance
 
 == Looking ahead
 
-RNP 0.12.0 establishes a stronger foundation for modern cryptographic operations through:
+RNP 0.12.0 gives you:
 
-* Expanded curve support
-* Modern encryption modes
-* Better developer tools
-* Enhanced usability
+* Brainpool, secp256k1 and x25519 curve support
+* AEAD encryption through the FFI
+* Per-signature hash and time controls
+* A `-f` option for loading keys from a file
 
-These improvements demonstrate RNP's commitment to providing a comprehensive and
-secure OpenPGP implementation.
-
-For detailed technical information and the complete list of changes, please
-visit the https://github.com/rnpgp/rnp/releases/tag/v0.12.0[release page].
+If you build with Botan, you'll need 2.8 or later before upgrading. For detailed
+technical information and the complete list of changes, visit the
+https://github.com/rnpgp/rnp/releases/tag/v0.12.0[release page].

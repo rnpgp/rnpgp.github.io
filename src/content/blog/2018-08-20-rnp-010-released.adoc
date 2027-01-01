@@ -13,10 +13,8 @@ authors:
     social_links:
       - https://github.com/ni4
 excerpt: >-
-  RNP has evolved into a powerful, modern OpenPGP library with
-  significant improvements in features, performance, and compatibility.
-  This release marks a major milestone in RNP's development,
-  delivering a robust and versatile cryptographic solution.
+  RNP 0.10.0 ships as an RFC 4880 OpenPGP library in C++ with a BSD
+  3-clause license and support for the SM algorithm family.
 redirect_from:
   - /blog/08-20-2018/rnp-010-released/
 ---
@@ -25,16 +23,16 @@ redirect_from:
 
 == What is RNP?
 
-Meet RNP, an https://datatracker.ietf.org/doc/html/rfc4880[RFC 4880]-compliant
-OpenPGP library written in {cpp}. As a modern implementation of the OpenPGP standard,
-RNP provides a robust foundation for secure communications and data protection.
+RNP is an https://datatracker.ietf.org/doc/html/rfc4880[RFC 4880]-compliant
+OpenPGP library written in {cpp}. You can link it into an application directly,
+without spawning a separate process, and use it for encryption, signing and key
+management.
 
 === Origins and development
 
-RNP was born at https://www.ribose.com[Ribose] and is continuously maintained under
-its initiative. While it originally stemmed from NetPGP, RNP has evolved significantly
-through a year of active development, resulting in a complete transformation of the
-codebase.
+https://www.ribose.com[Ribose] began RNP and continues to maintain it. It
+started from NetPGP, and a year of active development has completely
+transformed the codebase.
 
 === Key improvements
 
@@ -42,14 +40,14 @@ The development team has:
 
 * Thoroughly rewritten legacy code for modern systems
 * Resolved compatibility issues with GnuPG and other OpenPGP implementations
-* Enhanced performance across all operations
-* Added support for cutting-edge cryptographic features
+* Improved performance across all operations
+* Added support for new cryptographic features
 * Maintained strict RFC 4880 compliance
 
 === Licensing benefits
 
-RNP stands out with its http://opensource.org/licenses/BSD-3-Clause[BSD 3-clause license],
-offering unique advantages for both academic and commercial projects:
+RNP uses the http://opensource.org/licenses/BSD-3-Clause[BSD 3-clause license],
+which allows both academic and commercial projects to use it:
 
 * Intentionally non-copyleft to enable broad integration options
 
@@ -104,15 +102,14 @@ RNP is designed as a proper library from the ground up, unlike GnuPG/GPGME which
 historically developed as a monolithic application (see
 https://news.ycombinator.com/item?id=5180217[GnuPG is not a library (2013)]).
 
-This architectural choice means you can easily integrate RNP into your
-applications without wrestling with process management or complex IPC
-mechanisms. The library provides clean APIs that allow direct integration at the
-code level.
+This architectural choice means you can integrate RNP into your applications
+without wrestling with process management or complex IPC mechanisms. The
+library provides clean APIs that allow direct integration at the code level.
 
 === Extensive language support
 
-While RNP's core is written in {cpp}, it offers seamless integration across
-multiple programming languages. Official
+While RNP's core is written in {cpp}, it offers bindings and a C API for
+several programming languages. Official
 https://web.archive.org/web/20200812151042/https://rubydoc.info/github/rnpgp/ruby-rnp[Ruby bindings] are available and
 actively maintained. Python and Go bindings are under development, making RNP
 accessible to a wider range of developers. Thanks to its {cpp} foundation, you
@@ -127,28 +124,27 @@ data. This makes it particularly suitable for environments with memory
 constraints or when handling large encrypted files. The implementation follows
 best practices for secure memory handling of cryptographic material.
 
-=== Comprehensive cipher support
+=== Cipher support
 
-RNP stands out with its extensive cryptographic algorithm support, including
-unique implementation of the SM algorithm family - making it one of
-the few OpenPGP implementations suitable for deployment in mainland China. The
-SM series (including SM2, SM3, and SM4) meets Chinese national standards for
-cryptographic algorithms, opening opportunities for applications that need to
-comply with Chinese regulatory requirements.
+RNP supports a wide set of cryptographic algorithms, including the SM algorithm
+family, which makes it one of the few OpenPGP implementations suitable for
+deployment in mainland China. The SM series (including SM2, SM3, and SM4) meets
+Chinese national standards for cryptographic algorithms, opening opportunities
+for applications that need to comply with Chinese regulatory requirements.
 
 === Active development and innovation
 
-The project maintains an active development cycle, focusing on implementing
-cutting-edge cryptographic features while ensuring backwards compatibility.
-Regular updates bring performance improvements, security enhancements, and
-support for new standards as they emerge. The development team actively engages
-with the community and responds to security considerations in the evolving
-cryptographic landscape.
+The project maintains an active development cycle, adding new cryptographic
+features while keeping backwards compatibility. Regular updates bring
+performance improvements, security fixes, and support for new standards as they
+emerge. The development team works with the community and responds to security
+considerations in the evolving cryptographic landscape.
 
 
 == Algorithm support in RNP
 
-RNP provides comprehensive support for various cryptographic algorithms, ensuring compatibility with different security requirements and standards.
+RNP supports a range of cryptographic algorithms for different security
+requirements and standards.
 
 === Symmetric encryption
 
@@ -183,7 +179,7 @@ RNP implements various cryptographic hash functions for different use cases:
 
 === Asymmetric cryptography
 
-RNP supports a comprehensive set of public-key algorithms:
+RNP supports the following public-key algorithms:
 
 * https://en.wikipedia.org/wiki/RSA_(cryptosystem)[RSA] - The widely-used public-key cryptosystem for encryption and digital signatures
 * https://en.wikipedia.org/wiki/ElGamal_encryption[ElGamal] - An asymmetric algorithm particularly useful for encryption operations
@@ -195,14 +191,14 @@ RNP supports a comprehensive set of public-key algorithms:
 
 == Summary
 
-RNP stands out as a unique solution in the OpenPGP ecosystem by combining:
+RNP combines:
 
 * True library architecture enabling direct integration without IPC overhead
 * High-performance implementation in modern {cpp}
 * BSD 3-clause license allowing both open-source and commercial use
-* Comprehensive algorithm support including Chinese SM standards
+* Algorithm support including the Chinese SM standards
 * Active development with regular updates and security improvements
 
-Whether you're building an open-source tool or a commercial application, RNP
-offers a reliable, high-performance OpenPGP implementation that seamlessly
-integrates into your software stack.
+Whether you're building an open-source tool or a commercial application, you
+can integrate RNP directly into your software stack: it links as a library and
+needs no separate process.

@@ -8,56 +8,37 @@ authors:
     social_links:
       - https://github.com/ni4
 excerpt: >-
-  A comprehensive look at RNP's new signature verification approach: simplifying
-  security without compromising integrity.
+  RNP 0.16.1 now accepts a message when at least one signature is valid,
+  and handles encrypted-only data without signatures.
 ---
 
-RNP version 0.16.1 introduces a fundamental change to OpenPGP signature
-verification behavior, making it better aligned with real-world use cases and
-user expectations while maintaining robust security guarantees.
+RNP 0.16.1 changes how OpenPGP signature verification reports success. A
+message is now accepted when at least one signature is valid, or when the data
+is encrypted and has no signatures at all.
 
-This change significantly impacts how RNP validates OpenPGP signatures through
-its Foreign Function Interface (FFI).
-
-RNP now requires only one valid signature to succeed (or zero, if data was just
-encrypted). Previously, it required all signatures to be valid. To change the
-default behaviour, the new function `rnp_op_verify_set_flags()` may be used.
+The change applies to verification through the Foreign Function Interface (FFI),
+and you can restore the stricter behavior with `rnp_op_verify_set_flags()`.
+Previously, RNP required every signature in the message to be valid.
 
 
 == Understanding OpenPGP signature verification
 
-=== What is OpenPGP signature verification?
+=== What OpenPGP signature verification checks
 
-OpenPGP signature verification is a fundamental cryptographic process in secure
-communications. It serves as a cornerstone of the
-https://datatracker.ietf.org/doc/html/rfc4880[RFC 4880] standard, providing
-essential security guarantees for digital communications and document
-authenticity.
+OpenPGP signature verification checks three things:
 
-At its core, signature verification ensures three critical aspects of secure
-communication:
+* *Authentication*: the message was signed by someone with access to a
+specific private key
 
-* *Authentication*: Verifies the identity of the sender by confirming that the
-message was created by someone with access to a specific private key
+* *Integrity*: the message content has not changed since it was signed
 
-* *Integrity*: Guarantees that the message content hasn't been modified since it
-was signed
+* *Non-repudiation*: the signer cannot later deny signing the message
 
-* *Non-repudiation*: Provides cryptographic proof that the sender cannot later
-deny creating the message
-
-The verification process works through public-key cryptography. When sending a
-message, the sender creates a digital signature using their private key. This
-signature is a unique cryptographic hash that combines the message content with
-the sender's private key. The recipient then uses the sender's public key to
-verify this signature, confirming both the sender's identity and message
-integrity.
-
-In RNP's implementation, signature verification is handled through the FFI
-(Foreign Function Interface) layer, making it accessible to various programming
-languages and applications. The process is designed to be both secure and
-flexible, accommodating different use cases from simple document signing to
-complex multi-signature scenarios.
+The sender signs with a private key; the recipient verifies with the sender's
+public key. https://datatracker.ietf.org/doc/html/rfc4880[RFC 4880] defines the
+packet formats and verification rules. In RNP,
+verification is handled through the FFI layer, so applications in any language
+that can call C can verify messages, including messages with several signers.
 
 For technical details on implementing verification in your applications, see the
 https://github.com/rnpgp/rnp/[RNP documentation].
@@ -66,278 +47,209 @@ https://github.com/rnpgp/rnp/[RNP documentation].
 
 === Previous implementation: All-or-nothing
 
-Prior to version 0.16.1, RNP adhered to a strict verification model based on
-traditional OpenPGP implementations like https://www.gnupg.org/[GnuPG].
+Before 0.16.1, RNP followed the strict model used by traditional OpenPGP
+implementations such as https://www.gnupg.org/[GnuPG]: every signature in a
+message had to verify, or the whole operation failed. Verification requirements
+were fixed and could not be adjusted for different use cases.
 
-This approach prioritized maximum security through rigid verification
-requirements, reflecting early cryptographic practices in the
-https://datatracker.ietf.org/doc/html/rfc4880[OpenPGP standard].
+That model caused practical problems. If your application verifies messages from
+several signers, it failed whenever one public key was not in the keyring.
+Encrypted-only content with no signatures also failed. Mixed signed-and-encrypted
+content was awkward to handle. Legacy signatures, or keys stored in different
+locations or hardware security modules (HSMs), produced failures that callers
+could not distinguish from a bad signature.
 
-The original implementation required that all signatures present in a message be
-valid for the verification process to succeed. This meant:
+Callers through the FFI also needed per-signature status and control over the
+verification policy.
 
-* Every single signature in a message had to be successfully verified
-* If any signature failed verification, the entire process would fail
-* No distinction was made between encrypted-only content and signed content
-* Verification requirements were fixed and couldn't be adjusted for different use cases
+=== New verification model
 
-While this stringent approach provided strong security guarantees, it led to
-several practical challenges in real-world applications:
-
-* Multi-signer documents became problematic when not all public keys were
-immediately available in the keyring
-* Mixed content handling (combining both signed and encrypted data) was
-complicated and often unintuitive
-* The system lacked flexibility to accommodate different verification scenarios
-or security requirements
-* Legacy signatures or situations with partial key availability could cause
-unnecessary verification failures
-
-These limitations became particularly apparent in modern usage scenarios, such
-as in continuous integration pipelines, automated document processing, or
-situations where keys might be stored in different locations or hardware
-security modules (HSMs).
-
-The strict verification model also posed challenges for FFI users of RNP, who
-often needed more granular control over the verification process or better
-feedback about the verification status of individual signatures.
-
-
-=== New paradigm: Flexible and practical
-
-Version 0.16.1 of RNP introduces a modernized verification model through the
-`rnp_op_verify_execute()` function, representing a significant shift from the
-traditional approach used in OpenPGP implementations. This new model responds to
-real-world challenges faced by users of cryptographic software while maintaining
-strong security guarantees.
+0.16.1 changes the behavior of `rnp_op_verify_execute()`. The default policy
+succeeds when at least one signature is valid, and treats encrypted-only data
+with no signatures as valid. The older all-signatures rule remains available as
+a strict policy.
 
 === Key features of the new model
 
-At its core, the new verification approach introduces four major improvements:
+The new model has four parts:
 
-* It considers verification successful when at least one valid signature is
-present, making it more practical for scenarios with multiple signers
+* Verification succeeds when at least one valid signature is present, which
+handles multiple signers
 
-* It properly handles encrypted-only data that contains no signatures,
-addressing a common use case in secure communications
+* Encrypted-only data with no signatures is accepted
 
-* It provides a more intuitive way to handle multiple signers, aligning with
-how most users expect the software to behave
+* Multiple signers no longer require every public key to be present
 
-* It offers flexible verification policies that can be adjusted based on
-specific security requirements through the verification API.
+* Verification policy can be set through the API, including a strict
+all-signatures mode
 
 === Practical benefits
 
-The updated verification approach in RNP 0.16.1 reflects modern cryptographic
-system requirements while maintaining strong security. This change particularly
-benefits organizations dealing with distributed systems and complex key
-management scenarios.
+The default policy fits systems where not every key is available at verification
+time. Several cases come up often:
 
 ==== Distributed key management
 
-In distributed systems where public keys might be stored across different
-locations or hardware security modules, the new approach significantly improves
-operational efficiency.
-
-Modern enterprises often use
-https://en.wikipedia.org/wiki/Hardware_security_module[Hardware Security Modules (HSMs)]
-or distributed key management systems, making immediate access to all
-keys challenging.
+When public keys live in several places or in a
+https://en.wikipedia.org/wiki/Hardware_security_module[hardware security module
+(HSM)], fetching every key before verifying a message is often not possible. With the
+new default, verification succeeds if one signature can be checked against a
+key you have; the remaining signatures are reported individually.
 
 ==== Flexible key availability
 
-The new model accommodates situations where immediate access to all signers'
-public keys isn't practical or possible.
-
-This is particularly relevant in scenarios involving multiple organizations or
-when dealing with legacy signatures where some keys might no longer be readily
-available.
+The same applies to messages signed by several organizations or to old
+signatures whose keys are no longer available. You can still verify a message
+when at least one signer's key is available, rather than failing because an
+archived key is missing.
 
 ==== Customizable verification requirements
 
-Different types of documents often require varying levels of verification
-stringency. For example, internal documentation might need less strict
-verification compared to financial transactions.
+Different documents need different rules. Internal notes may be fine with one
+valid signature; a financial record may require every signature to verify. RNP
+lets the caller choose with `rnp_op_verify_set_flags()`.
 
-RNP now supports this through configurable verification policies, allowing
-organizations to match their security requirements precisely.
+==== Per-signature feedback
 
-==== Enhanced feedback mechanisms
+Each signature gets its own status, separate from the overall result. In
+continuous integration/continuous deployment (CI/CD) pipelines and automated
+document processing, you can record which signature failed without treating the
+whole message as unverified.
 
-The updated system provides detailed feedback about the verification status,
-crucial for modern application logic and automation.
+==== Interoperability
 
-This improvement is especially valuable in continuous integration/continuous
-deployment (CI/CD) pipelines and automated document processing systems where
-detailed verification status information drives subsequent processing steps.
+The default brings RNP's result for multi-signature messages closer to other
+OpenPGP implementations such as https://www.gnupg.org/[GnuPG]. This matters when
+you move between implementations or run both in the same system.
 
-==== Improved interoperability
-
-The new approach enhances compatibility with other OpenPGP implementations like
-https://www.gnupg.org/[GnuPG], making RNP more practical for integration into
-existing cryptographic ecosystems. This compatibility is essential for
-organizations transitioning between different OpenPGP implementations or
-maintaining hybrid systems.
-
-These changes position RNP as a more versatile solution for modern
-cryptographic applications while maintaining the robust security guarantees
-expected from an OpenPGP implementation. The flexibility introduced allows for
-better integration with contemporary software architectures and deployment
-patterns without compromising on security fundamentals.
+For applications that must have every signature verified, the strict policy
+keeps the previous all-or-nothing behavior. The default suits the more common
+case where one trusted signature is enough.
 
 
 == Technical implementation details
 
 === Core changes in the FFI
 
-The new verification behavior is implemented through several key components:
+The new behavior uses:
 
 * `rnp_op_verify_execute()`: The main verification function that implements the
 new behavior
 
 * `rnp_op_verify_set_flags()`: Allows fine-tuning of verification requirements
 
-* Enhanced status reporting providing detailed information about each signature
+* Per-signature status reporting with detailed information about each signature
 
-* Improved error handling and feedback mechanisms
+* Error reporting and feedback for verification calls
 
 
 === Verification policies and their implementation
 
-The new verification system in RNP introduces a flexible policy framework that
-allows users to choose how strictly they want to enforce signature verification.
-This framework is particularly important for organizations that need to balance
-security requirements with practical operational needs.
+Verification policy is set per operation. The default is one valid signature; a
+strict option requires all signatures.
 
 ==== Default policy: Single valid signature
 
-The default policy implements a pragmatic approach to signature verification. It
-considers a verification operation successful when at least one valid signature
-is present in the message. This aligns with most real-world use cases where the
-presence of a trusted signature is sufficient to establish authenticity.
+The default policy succeeds when at least one signature in the message is valid.
+It also accepts encrypted data with no signatures.
 
-Key aspects of the default policy include:
+* Success requires one valid signature, not all of them
 
-* Success criteria based on finding at least one valid signature
+* Encrypted-only data without signatures is accepted
 
-* Proper handling of encrypted-only content without signatures
-
-* Comprehensive status reporting for all signatures present
+* Every signature in the message still gets a status entry
 
 
 ==== Strict policy: Complete verification
 
-For scenarios requiring maximum security, RNP maintains a strict verification
-policy option. This policy, similar to traditional OpenPGP implementations,
-requires all present signatures to be valid for the verification to succeed.
+The strict policy requires every signature in the message to be valid, as
+earlier RNP releases did. Use it when:
 
-This policy is particularly useful for:
+* Every signature must be verified
 
-* High-security environments where complete verification is mandatory
+* You are keeping compatibility with older RNP behavior or legacy systems
 
-* Maintaining compatibility with legacy systems
-
-* Scenarios where all signers must be verified
+* Every signer must be checked
 
 
 ==== Custom verification requirements
 
-RNP provides extensive customization options through its verification flags
-system, implemented via the `rnp_op_verify_set_flags()` function. This allows
-organizations to:
+`rnp_op_verify_set_flags()` selects the verification policy. You can use it to:
 
-* Define specific verification requirements matching their security policies
+* Match the verification policy to your organization's signing rules
 
-* Implement complex verification workflows
+* Build verification workflows around per-signature status
 
-* Balance security needs with operational requirements
+* Choose between the single-signature default and strict all-signature
+verification
 
 
 These policies are documented in detail in
-https://github.com/rnpgp/rnp/[RNP documentation]. The flexibility of this system
-makes RNP suitable for a wide range of applications, from simple document
-signing to complex enterprise security systems.
+https://github.com/rnpgp/rnp/[RNP documentation]. For a simple document check,
+the default is enough; for systems with several signers, the strict option is
+available.
 
 == Security considerations and best practices
 
 === Maintaining security with flexibility
 
-While RNP's new verification approach offers greater flexibility, it's crucial
-to maintain robust security practices throughout the verification process. This
-balance between flexibility and security ensures that the system remains both
-practical and trustworthy.
+The new approach gives you a choice of policy, but the checks you apply around
+verification still matter. Treat the choice of policy as part of your security
+design.
 
 ==== Security fundamentals
 
-The core security principles in OpenPGP signature verification must be preserved
-even with a more flexible approach. Modern cryptographic standards, as
-recommended by https://www.nist.gov/[NIST] or https://www.ietf.org/[IETF], must
-be rigorously applied when validating signature quality and strength.
-Organizations should establish and maintain a robust web of trust or PKI
-infrastructure to verify the trust level of signing keys. Additionally,
-comprehensive key management practices that adhere to industry standards are
-essential, encompassing proper key rotation schedules, effective revocation
-handling procedures, and secure storage protocols. For compliance and security
-analysis purposes, maintaining detailed verification logs is imperative.
+OpenPGP verification still depends on strong keys and trusted key ownership.
+Follow current guidance from https://www.nist.gov/[NIST] and
+https://www.ietf.org/[IETF] when validating signature algorithms and key sizes.
+Maintain a web of trust or PKI that tells you which signing keys to trust.
+Manage those keys deliberately: rotate them on schedule, handle revocations
+promptly, and store secret keys securely. Keep logs of verification results
+where you need them for compliance or incident review.
 
 === Implementation recommendations
 
-When implementing OpenPGP signature verification in your applications using RNP,
-several key considerations should guide your approach.
-
-These implementation guidelines ensure that RNP's flexible verification approach
-can be deployed securely and effectively in production environments while
-meeting stringent security requirements.
+When you integrate verification into an application, start with the default and
+change it only when your requirements call for strict verification. Treat the
+policy as an application decision: choose it deliberately and test how your code
+handles each per-signature status.
 
 ==== Standard implementations
 
-For most use cases, the default behavior provides an optimal balance of security
-and usability. Organizations should implement the standard single-signature
-verification approach, which effectively addresses common requirements for
-document signing and secure communication. It's essential to develop clear and
-comprehensive feedback mechanisms that provide users with detailed information
-about the verification status of each signature. Furthermore, proper handling of
-both signed and encrypted content must strictly follow the OpenPGP specification
-to ensure compliance and security.
+Most applications should use the default single-signature policy for document
+signing and secure communication. Show or log the status of each signature, not
+only the overall result. Handle signed and encrypted content according to the
+OpenPGP specification.
 
-==== Enhanced security requirements
+==== Cases that need every signature
 
-In scenarios demanding heightened security measures, organizations should
-leverage the `rnp_op_verify_set_flags()` function to implement more stringent
-verification policies. For critical documents, supplementary validation checks
-should be incorporated, including timestamp verification and organizational
-policy compliance assessments. The implementation should be carefully aligned
-with specific organizational security policies and compliance requirements to
-ensure comprehensive protection.
+When every signature must be verified, call `rnp_op_verify_set_flags()` to
+enable the strict policy. For high-value documents, check signature timestamps
+and that the signers match your organization's policy as well.
 
-==== Robust error handling
+==== Error handling
 
-Error handling forms a critical component of secure operations. Organizations
-must implement sophisticated feedback systems that provide detailed information
-regarding verification failures and their underlying causes. Comprehensive
-logging of all verification attempts, results, and anomalies should be
-maintained for security auditing purposes. Furthermore, carefully designed
-fallback mechanisms should be implemented to handle edge cases and unexpected
-situations while maintaining security integrity.
+Record verification failures and their causes, not just the final status. Keep a
+log of attempts, results and anomalies where your security review needs it.
+Decide in advance how your application handles a failed signature and a message
+with no valid signatures, and log which condition occurred.
 
 
 == Future implications
 
-This architectural change positions RNP for:
+The change lets RNP:
 
-* Better integration with modern cryptographic workflows
+* Fit into workflows that verify messages in stages
 
-* Improved compatibility with other OpenPGP implementations
+* Produce results closer to other OpenPGP implementations
 
-* More flexible security policies that can adapt to different needs
+* Let callers choose a policy per operation
 
-* Enhanced user experience without compromising security
+* Keep the strict all-signature check available
 
-The new verification behavior represents a significant step forward in making
-OpenPGP more accessible while maintaining its security guarantees. It
-demonstrates RNP's commitment to balancing security requirements with practical
-usability.
+The single-signature default is now the behavior of `rnp_op_verify_execute()`,
+and the strict policy remains one API call away. If your application depends on
+the old all-signatures rule, set it explicitly before upgrading.
 
 For detailed technical information about the new verification behavior and
 available options, please refer to

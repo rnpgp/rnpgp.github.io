@@ -9,40 +9,42 @@ authors:
     social_links:
       - https://github.com/ni4
 excerpt: >-
-  The long awaited new RNP is finally released with Windows support, major FFI,
-  CLI and security improvements and compatibility fixes.
+  RNP 0.14.0 adds Windows builds with MSVC and MinGW/MSYS2, stricter
+  key validation, new FFI calls and fixes for OpenPGP compatibility.
 redirect_from:
   - /blog/21-01-2021/rnp-014-released/
 ---
 
-RNP 0.14.0 represents a major milestone in the project's evolution, introducing
-Windows support and comprehensive improvements across key validation,
-compatibility, and security.
+RNP 0.14.0 can be built on Windows with MSVC and MinGW/MSYS2. The release also
+tightens key validation, adds FFI calls, and fixes compatibility and security
+issues.
 
-This release significantly expands RNP's platform support while enhancing its
-robustness and usability.
+If you use RNP on Windows, you can now build it with MSVC or MinGW/MSYS2, with
+native file-system and wide-character support. The key validation changes
+matter to everyone: stricter self-signature checks can reject keys that earlier
+versions accepted.
 
 == Introduction
 
-This release marks a transformative moment for RNP, bringing Windows platform
-support through both link:https://visualstudio.microsoft.com/[MSVC] and
-link:https://www.msys2.org/[MinGW/MSYS2] build systems. Additionally, it
-introduces substantial improvements to key validation, memory management, and
-compatibility with other OpenPGP implementations.
+Windows support is the largest change. The release adds build support for
+link:https://visualstudio.microsoft.com/[MSVC] and
+link:https://www.msys2.org/[MinGW/MSYS2], along with native Windows file-system
+handling, wide-character parameters and file names, and integration with
+Windows development tools.
 
 Key highlights:
 
 * <<windows-support,Windows platform support>> via MSVC and MinGW/MSYS2
-* <<key-validation,Enhanced key validation>> with stricter requirements
-* <<security-improvements,Improved security measures>> and memory management
+* <<key-validation,Stricter key validation>>
+* <<security-improvements,Security fixes and memory management>>
 
 Other highlights:
 
-* Comprehensive FFI enhancements for better integration
-* Improved CLI tools with new key management features
+* New FFI calls for validation, revocation, protection and Autocrypt
+* New CLI options for key import, revocation and password handling
 * Better compatibility with other OpenPGP implementations
 * Optimized memory usage and performance
-* Enhanced error handling and logging
+* Changed error handling and logging, including `RNP_LOG_CONSOLE`
 * Migration to C++ and Python 3 for testing
 
 
@@ -51,27 +53,26 @@ Other highlights:
 
 === Windows build system support
 
-A major achievement in this release is the addition of comprehensive Windows
-support:
+Windows support covers:
 
 * Build system support for both MSVC and MinGW/MSYS2
 * Native Windows file system compatibility
 * Support for widechar parameters and file names
 * Integration with Windows development tools
 
-This expansion makes RNP a truly cross-platform solution, enabling:
+On Windows, this means you can:
 
-* Broader deployment options
-* Better integration with Windows applications
-* Consistent behavior across operating systems
-* Enhanced developer experience on Windows
+* Deploy RNP with Windows applications
+* Call RNP from Windows applications that use MSVC or MinGW
+* Use the same API and command-line tools across operating systems
+* Build with familiar Windows tooling
 
 [[key-validation]]
 == Key management improvements
 
 === Key validation
 
-* Improved key validation: require to have at least one valid, non-expiring self signature
+* Key validation now requires at least one valid, non-expiring self signature
 * Added support for 'stripped' keys without userids and certifications but with valid subkey binding signature
 * Fixed secret key locking when it is updated with new signatures/subkeys
 * Fixed key expiry/flags calculation (take in account only the latest valid self-signature/subkey binding)
@@ -85,9 +86,9 @@ This expansion makes RNP a truly cross-platform solution, enabling:
 [[security-improvements]]
 == Security improvements
 
-=== Memory management enhancements
+=== Memory management improvements
 
-Several improvements reduce memory usage and improve efficiency:
+Several changes reduce memory usage and improve efficiency:
 
 * Optimized memory usage for keys with many signatures
 * Improved key/uid signatures access performance
@@ -96,10 +97,10 @@ Several improvements reduce memory usage and improve efficiency:
 
 === Security hardening
 
-Multiple security improvements:
+The release includes:
 
 * Removed version headers from armored messages
-* Enhanced fuzzing coverage via oss-fuzz
+* Expanded fuzzing coverage via oss-fuzz
 * Fixed static analyzer issues
 * Updated to Botan 2.14.0 minimum requirement
 
@@ -117,7 +118,7 @@ Multiple security improvements:
 
 === Legacy algorithm support
 
-Enhanced support for various key types and algorithms:
+Support for several key types and algorithms changed:
 
 * Improved handling of RSA sign-only and encrypt-only keys
 * Better support for ElGamal keys larger than 3072 bits
@@ -125,22 +126,22 @@ Enhanced support for various key types and algorithms:
 * Support for private/experimental signature subpackets, used by GnuPG and other implementations
 * Support for reserved/placeholder signatures
 
-These improvements ensure:
+These changes affect how RNP reads older and experimental keys:
 
 * Better interoperability with older systems
 * Support for legacy key formats
 * Improved compatibility with other OpenPGP implementations
-* More robust key processing
+* More reliable key processing
 
 === Format handling improvements
 
-Significant improvements in message format handling:
+Message format handling changes:
 
 * Better processing of armored messages
 * Support for zero-size userid/attr packet
 * Support for unknown experimental s2ks
 * Improved text-mode signature handling
-* Enhanced CR character handling in text documents
+* Better handling of CR characters in text documents
 
 === Other issues
 
@@ -151,24 +152,24 @@ Significant improvements in message format handling:
 
 === Memory management
 
-Several improvements reduce memory usage and improve efficiency:
+Several changes reduce memory use and improve efficiency:
 
-* Significantly reduced memory usage for keys with large number of signatures
-* Improved performance of the key/uid signatures access
+* Much lower memory use for keys with many signatures
+* Faster access to key and userid signatures
 * Fixed multiple memory leaks related to invalid algorithms/versions/etc.
 * Fixed symbol visibility so only FFI functions are exposed outside of the library
 
-=== Robustness improvements
+=== Error handling and stability
 
-Enhanced error handling and stability:
+Changes in this area:
 
 * Limited allowed nesting levels for OpenPGP packets
 * Relaxed packet dumping, ignoring invalid packets and allowing to find wrong packets easier
-* Improved logging of errored keys/subkeys information for easier debugging
-* Disabled logging by default in release builds and added support for environment variable `RNP_LOG_CONSOLE` to enable it back
+* Logging of errors in keys and subkeys for easier debugging
+* Logging is disabled by default in release builds; set `RNP_LOG_CONSOLE` to enable it
 
 
-== Command-line interface enhancements
+== Command-line interface changes
 
 === Key management
 
@@ -190,7 +191,7 @@ whether input is key or signature.
 
 === Usability improvements
 
-Better user experience through:
+Other CLI changes:
 
 * Smarter keyring loading
 * Improved TTY handling
@@ -199,9 +200,9 @@ Better user experience through:
 
 == Developer interface improvements
 
-=== Enhanced FFI capabilities
+=== FFI additions
 
-Comprehensive new FFI functions for:
+New FFI functions cover:
 
 * Key validation and status checking
 * Signature management
@@ -244,40 +245,40 @@ Others:
 * Fixed documentation for the `rnp_unload_keys` function.
 
 
-=== Improved integration
+=== Better integration
 
-Better integration support through:
+FFI boundary changes include:
 
 * Added exception guards at FFI boundary
 * Cleaner symbol visibility
 * Better documentation
 * More consistent API behavior
 
-== Security enhancements
+== Security changes
 
 === Hardening measures
 
-Multiple security improvements:
+The release includes:
 
 * Removed version headers from armored messages
-* Enhanced fuzzing coverage
+* Expanded fuzzing coverage
 * Fixed static analyzer issues
 * Updated cryptographic dependencies
 
-=== Cryptographic improvements
+=== Cryptographic changes
 
-Better cryptographic operations:
+Changes include:
 
 * Updated to Botan 2.14.0
 * Improved key protection
-* Enhanced signature validation
+* Tighter signature validation
 * Better random number generation
 
 == Technical improvements
 
 === Code modernization
 
-Major technical improvements:
+Internal changes include:
 
 * Migrated most of the internal code to C++
 * Updated test suite to Python 3
@@ -298,13 +299,13 @@ Major technical improvements:
 
 == Looking ahead
 
-RNP 0.14.0 establishes a stronger foundation for future development through:
+RNP 0.14.0 adds:
 
-* Expanded platform support
-* Enhanced security measures
-* Improved developer interfaces
-* Better compatibility
+* Windows builds with MSVC and MinGW/MSYS2
+* Security and memory-management fixes
+* New FFI calls and keystore constants
+* Compatibility fixes for legacy keys and message formats
 
-These improvements demonstrate RNP's commitment to being a robust, secure, and user-friendly OpenPGP implementation.
-
-For detailed technical information and the complete list of changes, please visit the https://github.com/rnpgp/rnp/releases/tag/v0.14.0[release page].
+If you're building RNP, note that this release requires Botan 2.14.0 or later.
+For detailed technical information and the complete list of changes, visit the
+https://github.com/rnpgp/rnp/releases/tag/v0.14.0[release page].
