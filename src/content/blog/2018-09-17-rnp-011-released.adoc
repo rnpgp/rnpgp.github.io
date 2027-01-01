@@ -9,27 +9,28 @@ authors:
     social_links:
       - https://github.com/ronaldtse
 excerpt: >-
-  This update improves key import/merge operations and support for automating S2K iterations calculation.
+  RNP 0.11.0 adds automatic S2K iteration calculation and improves key
+  import and merge operations.
 redirect_from:
   - /blog/17-09-2018/rnp-011-released/
 ---
 
-RNP 0.11.0 introduces significant improvements to key management and security
-features, particularly in the areas of key protection and key operations. This
-release focuses on enhancing usability while maintaining strong security
-practices.
+RNP 0.11.0 adds dynamic String-to-Key (S2K) iteration calculation and changes
+how keys are imported and merged. If you're synchronizing keys across machines
+or keyservers, start with the import and merge changes.
 
 == Introduction
 
-This release brings important enhancements to how RNP handles key operations and
-protection mechanisms. The improvements to String-to-Key (S2K) calculations and
-key management make RNP more user-friendly while ensuring robust security.
+The release changes two things you'll notice in day-to-day use: how RNP
+calculates S2K iterations when protecting keys, and how it imports and merges
+key material. Both keep the existing OpenPGP formats; the aim is to need fewer
+manual settings while keeping key protection strong.
 
 Key highlights:
 
-* <<s2k-iterations,Dynamic S2K iteration calculation>> for optimal key protection
-* <<key-operations,Enhanced key import and merge operations>> for better management
-* <<key-protection,Improved key protection mechanisms>> for stronger security
+* <<s2k-iterations,Dynamic S2K iteration calculation>> for key protection
+* <<key-operations,Reworked key import and merge operations>>
+* <<key-protection,Updated key protection mechanisms>>
 
 Other highlights:
 
@@ -38,7 +39,7 @@ Other highlights:
 * Better key distribution workflows
 * Simplified key management processes
 * Modernized key format support
-* Enhanced CLI configuration options
+* New CLI configuration options
 
 
 [[s2k-iterations]]
@@ -46,39 +47,37 @@ Other highlights:
 
 === Dynamic S2K iteration calculation
 
-String-to-Key (S2K) is a critical security mechanism in OpenPGP that converts
-passphrases into cryptographic keys. With version 0.11.0, RNP introduces dynamic
-S2K iteration calculation that automatically determines the optimal number of
-iterations based on the system's capabilities.
+String-to-Key (S2K) converts passphrases into cryptographic keys in OpenPGP.
+Starting in 0.11.0, RNP calculates the number of S2K iterations from what the
+machine can do, instead of relying only on a fixed setting.
 
-This feature significantly improves both security and usability by:
+The calculation balances security and response time:
 
-* Automatically adjusting iteration counts to match system performance
-* Ensuring consistent protection levels across different hardware
+* Adjusting iteration counts to match system performance
+* Keeping protection levels consistent across different hardware
 * Balancing security needs with practical usability
-* Adapting to varying computational resources
+* Adapting to available computational resources
 
-Users benefit from enhanced protection against offline attacks without manually
-tuning parameters. The system continuously provides optimal security by:
+You get stronger protection against offline attacks without tuning parameters
+by hand. The calculation:
 
-* Maintaining strong protection against brute-force attempts
-* Delivering consistent performance across platforms
-* Automatically scaling with hardware improvements
-* Reducing configuration complexity
+* Maintains strong protection against brute-force attempts
+* Delivers consistent performance across platforms
+* Automatically scales with hardware improvements
+* Reduces configuration complexity
 
 For technical details on S2K implementation, refer to
 https://tools.ietf.org/html/rfc4880[RFC 4880].
 
-The new dynamic calculation system also integrates with RNP's
-<<key-protection,key protection mechanisms>> to provide a comprehensive security
-solution that stays current with evolving hardware capabilities.
+The calculation works with RNP's <<key-protection,key protection mechanisms>>,
+so key protection follows the hardware as it changes.
 
 [[key-protection]]
-=== Key protection enhancements
+=== Key protection changes
 
-The release includes several key protection improvements:
+The release includes several key protection changes:
 
-* More sophisticated key derivation mechanisms
+* Updated key derivation mechanisms
 * Better adaptation to system capabilities
 * Improved resistance to offline attacks
 * Configurable protection levels
@@ -88,37 +87,35 @@ The release includes several key protection improvements:
 
 === Public key extraction from secret keys
 
-RNP 0.11.0 introduces a streamlined process for extracting public keys from secret
-keys, addressing a common need in OpenPGP key management. This feature simplifies
-the distribution of public keys while keeping secret keys secure.
+RNP 0.11.0 adds a direct way to extract a public key from a secret key. You can
+distribute the result without copying the secret key material.
 
-The improved extraction mechanism provides several benefits:
+The extraction mechanism:
 
-* Automated public key generation from existing secret keys
-* Simplified key sharing workflows that reduce manual steps
-* Built-in safeguards to prevent accidental secret key exposure
-* Better integration with key servers and distribution systems
+* Generates a public key automatically from an existing secret key
+* Simplifies key sharing workflows and removes manual steps
+* Includes safeguards against accidental secret key exposure
+* Works with key servers and distribution systems
 
-This enhancement is particularly useful for users who need to:
+This is useful when you need to:
 
-* Share their public keys with collaborators
+* Share your public key with collaborators
 * Upload keys to keyservers
 * Maintain separate public and private key rings
 * Implement key rotation policies
 
-The feature aligns with OpenPGP best practices as defined in
-https://tools.ietf.org/html/rfc4880[RFC 4880],
-ensuring compatibility while improving the user experience.
+The extraction follows OpenPGP best practices as defined in
+https://tools.ietf.org/html/rfc4880[RFC 4880], keeping the result compatible
+with existing tools.
 
 === Support for merging information between keys
 
-Key merging is a critical operation in OpenPGP implementations, especially when
-dealing with key management across multiple systems or synchronizing with
-keyservers. RNP 0.11.0 significantly enhances its key merging capabilities,
-making the process more reliable and efficient while adhering to
+Key merging matters when you manage keys across several systems or synchronize
+with keyservers. RNP 0.11.0 reworks the merge operation to combine key
+information from multiple sources while following
 https://tools.ietf.org/html/rfc4880[RFC 4880].
 
-The improved merge operation intelligently combines key information from multiple sources, ensuring that:
+The merge operation combines key information from multiple sources so that:
 
 * Existing valid signatures are preserved while new signatures are properly added
 * User ID certifications are maintained according to the OpenPGP trust model
@@ -126,17 +123,16 @@ The improved merge operation intelligently combines key information from multipl
 * Key metadata is combined without conflicts or data loss
 * Revocation certificates and updates are properly handled
 
-These improvements are particularly valuable for:
+This matters when you are:
 
-* Organizations managing keys across multiple systems
-* Users synchronizing their keyring with public keyservers
-* Collaborative environments where keys are shared among team members
-* Automated key management systems and PKI implementations
+* Managing keys across multiple systems
+* Synchronizing your keyring with public keyservers
+* Sharing keys among team members
+* Running automated key management systems and PKI implementations
 
-The enhanced merging capabilities align with modern OpenPGP implementations
-while providing better reliability and consistency in key management operations.
-Users can expect smoother key synchronization processes and reduced manual
-intervention when managing distributed keys.
+The merge rules follow current OpenPGP implementations, so synchronizing a
+distributed keyring needs fewer manual repairs. You can expect more consistent
+results when keys arrive from several sources.
 
 === Discontinuation of old SSH key support
 
@@ -183,15 +179,13 @@ New CLI options provide better control over key protection:
 
 == Looking ahead
 
-RNP 0.11.0 establishes better foundations for:
+RNP 0.11.0 puts these pieces in place:
 
-* Robust key protection
-* Simplified key management
+* Dynamic S2K key protection
+* Direct public key extraction and cleaner merges
 * Improved usability
 * Modern security practices
 
-These improvements demonstrate RNP's commitment to providing secure and
-user-friendly OpenPGP implementations.
-
-For detailed technical information and the complete list of changes, please
-visit the https://github.com/rnpgp/rnp/releases/tag/v0.11.0[release page].
+If you use old SSH keys with RNP, check that migration path before upgrading.
+For detailed technical information and the complete list of changes, visit the
+https://github.com/rnpgp/rnp/releases/tag/v0.11.0[release page].
