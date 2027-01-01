@@ -1,0 +1,91 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import Prose from '@/components/Prose.astro';
+---
+
+<BaseLayout
+  title="Encrypt to a version 6 post-quantum key"
+  description="Generate or migrate to an RFC 9980 key and encrypt/decrypt with RNP."
+>
+  <PageHero
+    eyebrow="Documentation · Tutorial"
+    title="Encrypt to a version 6 post-quantum key"
+    description="Generate or migrate to an RFC 9980 key with ML-DSA and ML-KEM composite algorithms, then encrypt and decrypt."
+  />
+  <section class="mx-auto w-full max-w-3xl px-6 py-14">
+    <Prose>
+      <p class="mono-label">
+        <a href="/docs/tutorials/" class="text-accent">← Tutorials</a>
+        · <a href="/docs/" class="text-accent">Documentation hub</a>
+      </p>
+
+      <h2>Before you start</h2>
+      <p>
+        Version 6 OpenPGP keys and the ML-DSA / ML-KEM composites need a build with
+        <code>ENABLE_PQC=ON</code> and <code>ENABLE_CRYPTO_REFRESH=ON</code>, backed by Botan 3
+        (3.14.1 or newer is recommended for RFC 9881 key encodings) or OpenSSL 3.5 or newer.
+        Check the active build and profiles:
+      </p>
+      <pre><code>rnpsop version --extended
+rnpsop list-profiles generate-key</code></pre>
+      <p>
+        The <code>rfc9980</code> profile (also named <code>security</code> in some contexts)
+        generates a version 6 certificate with an ML-DSA-65+Ed25519 primary key and an
+        ML-KEM-768+X25519 encryption subkey.
+      </p>
+
+      <h2>Generate a post-quantum key</h2>
+      <p>
+        Generate a secret key, then extract its public certificate for correspondents:
+      </p>
+      <pre><code>rnpsop generate-key --profile=rfc9980 "Alice &lt;alice@example.org&gt;" > alice-secret.asc
+rnpsop extract-cert alice-secret.asc > alice-cert.asc</code></pre>
+      <p>
+        Protect the secret key before distributing any backup; the example keeps it
+        unprotected for brevity. Store <code>alice-secret.asc</code> with the same care as any
+        private key material.
+      </p>
+
+      <h2>Encrypt and decrypt</h2>
+      <p>
+        The <code>encrypt</code> profile selects post-quantum-capable encryption and the
+        version 6 packet formats for the recipient. Pass the recipient certificate as the
+        positional argument:
+      </p>
+      <pre><code>printf 'Post-quantum protected message\n' | \
+  rnpsop encrypt --profile=rfc9980 alice-cert.asc > message.pgp
+
+rnpsop decrypt alice-secret.asc < message.pgp</code></pre>
+      <p>
+        The ciphertext is encrypted to the recipient's ML-KEM-768+X25519 encryption subkey.
+        Decryption requires the matching secret key.
+      </p>
+
+      <h2>Migrate an existing key</h2>
+      <p>
+        For a key already in your keyring, inspect the planned migration without changing
+        anything, then apply it:
+      </p>
+      <pre><code>rnpkeys --homedir="$HOME/.rnp" --migrate-pqc --dry-run
+rnpkeys --homedir="$HOME/.rnp" --migrate-pqc</code></pre>
+      <p>
+        A version 6 primary key gains the missing ML-DSA-65+Ed25519 and ML-KEM-768+X25519
+        subkeys in place. A version 4 primary key cannot carry the version 6-only PQC
+        algorithms, so the command creates a cross-certified version 6 successor with the same
+        user IDs and keeps the old key. Export both certificates as printed by the command.
+      </p>
+
+      <h2>Interoperability and rollback</h2>
+      <p>
+        PQC certificates and signatures require recipients that support RFC 9980 and the
+        negotiated composite algorithms. Keep the classical key available during a transition,
+        sign with both keys when needed, and retire the old key with
+        <code>rnpkeys --revoke-key --rev-type 1</code> once correspondents have moved. See the
+        <a href="https://github.com/rnpgp/rnp/blob/main/docs/security.adoc">security and migration guide</a> and the
+        <a href="https://github.com/rnpgp/rnp/blob/main/docs/crypto-backends.adoc">crypto backend and capability matrix</a>
+        for algorithm support.
+      </p>
+    </Prose>
+  </section>
+</BaseLayout>

@@ -1,0 +1,93 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import Prose from '@/components/Prose.astro';
+---
+
+<BaseLayout
+  title="Resolve a key via a keyserver or WKD"
+  description="Fetch an OpenPGP certificate over HKP, VKS or the Web Key Directory and verify it before import."
+>
+  <PageHero
+    eyebrow="Documentation · Tutorial"
+    title="Resolve a key via a keyserver or WKD"
+    description="Fetch a certificate over HKP, VKS or the Web Key Directory, verify its fingerprint, and import it into your keyring."
+  />
+  <section class="mx-auto w-full max-w-3xl px-6 py-14">
+    <Prose>
+      <p class="mono-label">
+        <a href="/docs/tutorials/" class="text-accent">← Tutorials</a>
+        · <a href="/docs/" class="text-accent">Documentation hub</a>
+      </p>
+
+      <h2>Choose a discovery method</h2>
+      <ul>
+        <li>
+          <strong>Keyserver (HKP or VKS):</strong> look up by verified email address, key ID or
+          fingerprint. The RNP keyserver at <code>keys.rnpgp.org</code> serves an HKP endpoint
+          and the VKS REST API.
+        </li>
+        <li>
+          <strong>Web Key Directory (WKD):</strong> look up by email address directly at the
+          domain that controls the mailbox. WKD proves control of the mail domain through DNS
+          and HTTPS, without a central keyserver.
+        </li>
+      </ul>
+
+      <h2>Fetch over HKP or VKS</h2>
+      <p>
+        Fetch a certificate from the keyserver by verified email address or by fingerprint:
+      </p>
+      <pre><code># HKP lookup (op=get)
+curl -fsSL 'https://keys.rnpgp.org/pks/lookup?op=get&amp;search=alice@example.org' \
+  -o alice.asc
+
+# VKS lookup by full fingerprint (or by-keyid / by-email with a verified address)
+curl -fsSL 'https://keys.rnpgp.org/vks/v1/by-fingerprint/&lt;FINGERPRINT&gt;' \
+  -o alice.asc</code></pre>
+      <p>
+        HKP also accepts <code>0x&lt;fingerprint&gt;</code> or <code>0x&lt;keyid&gt;</code> in
+        the <code>search</code> parameter. A <code>404</code> response means the keyserver has
+        no matching certificate or the email address has not been verified.
+      </p>
+
+      <h2>Fetch over WKD</h2>
+      <p>
+        For the advanced WKD method, hash the lower-cased local part with SHA-1 and encode it
+        with z-base-32; then fetch it from the mailbox domain. For example, with
+        <code>gpg-wks-client</code> available:
+      </p>
+      <pre><code>gpg-wks-client --print-wkd-hash alice@example.org
+curl -fsSL \
+  'https://example.org/.well-known/openpgpkey/hu/&lt;HASH&gt;?l=alice' \
+  -o alice.asc</code></pre>
+      <p>
+        Direct WKD uses <code>/.well-known/openpgpkey/&lt;domain&gt;/hu/</code> when the
+        domain is not the host itself; the <code>l=</code> parameter carries the local part.
+      </p>
+
+      <h2>Verify the fingerprint and import</h2>
+      <p>
+        Never trust a certificate from a keyserver or WKD by itself. Compare the fingerprint
+        shown after importing with an out-of-band value (a signed message, an in-person
+        exchange, or a published key fingerprint):
+      </p>
+      <pre><code>rnpkeys --homedir="$HOME/.rnp" --import-key alice.asc
+rnpkeys --homedir="$HOME/.rnp" --list-keys alice@example.org</code></pre>
+      <p>
+        The listing prints the key fingerprint together with the user IDs and subkeys. Compare
+        it before verifying or encrypting to the key. For a programmatic keyring, the C API
+        <a href="/docs/c-api/#rnp_import_keys"><code>rnp_import_keys()</code></a> and
+        <code>rnp_locate_key()</code> functions expose the imported certificate and its
+        fingerprint.
+      </p>
+
+      <h2>Next</h2>
+      <p>
+        Once the certificate is imported, continue with
+        <a href="/docs/tutorials/verify-signature/">Verify a signature</a> or
+        <a href="/docs/tutorials/encrypt-v6-pqc/">Encrypt to a version 6 post-quantum key</a>.
+      </p>
+    </Prose>
+  </section>
+</BaseLayout>

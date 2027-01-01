@@ -1,0 +1,90 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import Prose from '@/components/Prose.astro';
+---
+
+<BaseLayout
+  title="Verify a signature"
+  description="Verify an inline-signed message or a detached signature with RNP."
+>
+  <PageHero
+    eyebrow="Documentation · Tutorial"
+    title="Verify a signature"
+    description="Check an inline-signed message or a detached signature with rnp and read the verification result."
+  />
+  <section class="mx-auto w-full max-w-3xl px-6 py-14">
+    <Prose>
+      <p class="mono-label">
+        <a href="/docs/tutorials/" class="text-accent">← Tutorials</a>
+        · <a href="/docs/" class="text-accent">Documentation hub</a>
+      </p>
+
+      <h2>Before you start</h2>
+      <p>
+        Install <code>rnp</code> and <code>rnpkeys</code> from your package manager or a
+        release artifact. You need the signer's public certificate in your keyring. In this
+        tutorial the keyring lives at <code>$HOME/.rnp</code>:
+      </p>
+      <pre><code>rnpkeys --homedir="$HOME/.rnp" --import-key alice.asc</code></pre>
+      <p>
+        If you only have a secret key, extract the certificate first with
+        <code>rnpsop extract-cert alice-secret.asc &gt; alice.asc</code>.
+      </p>
+
+      <h2>Verify an inline-signed message</h2>
+      <p>
+        For a clearsigned or inline-signed message, pass the message directly to
+        <code>rnp --verify</code>. The command verifies the signature and writes the status
+        to standard error without outputting the message body:
+      </p>
+      <pre><code>rnp --verify --homedir="$HOME/.rnp" signed-message.eml</code></pre>
+      <p>
+        Use <code>rnp --verify-cat</code> when you also want the verified message body on
+        standard output or written to <code>--output</code>.
+      </p>
+
+      <h2>Verify a detached signature</h2>
+      <p>
+        Create a detached signature to see the flow end to end:
+      </p>
+      <pre><code>rnp --sign --detach --homedir="$HOME/.rnp" document.txt --output document.txt.sig</code></pre>
+      <p>
+        A detached verification needs both the signature and the signed data. <code>rnp</code>
+        accepts the common <code>rnp --verify SIG DATA</code> form, or the explicit
+        <code>--source</code> form:
+      </p>
+      <pre><code>rnp --verify --homedir="$HOME/.rnp" document.txt.sig document.txt
+rnp --verify --source=document.txt --homedir="$HOME/.rnp" document.txt.sig</code></pre>
+      <p>
+        The command fails with a non-zero exit status and a message on standard error when the
+        data does not match the signature, the signer's key is missing, or the signature is
+        expired. Import the signer's certificate and retry after a
+        <code>key not found</code> result.
+      </p>
+
+      <h2>Check the policy decision</h2>
+      <p>
+        If verification is rejected because of the active security profile, ask the policy
+        engine why before changing the profile:
+      </p>
+      <pre><code>rnp --explain-policy --operation verify --algorithm SHA256 --usage signature-data</code></pre>
+      <p>
+        See the <a href="https://github.com/rnpgp/rnp/blob/main/docs/security.adoc">security profile documentation</a> for
+        named profiles, policy files and overrides.
+      </p>
+
+      <h2>From C</h2>
+      <p>
+        In an embedded integration, create a detached verification operation with
+        <a href="/docs/c-api/#rnp_op_verify_detached_create"
+          ><code>rnp_op_verify_detached_create()</code></a
+        >, call <code>rnp_op_verify_execute()</code>, and inspect each signature with
+        <code>rnp_op_verify_get_signature_at()</code> and
+        <code>rnp_op_verify_signature_get_status()</code>. See the
+        <a href="/software/rnp/docs/c-usage/">C API usage guide</a> for the full verification
+        lifecycle and error handling.
+      </p>
+    </Prose>
+  </section>
+</BaseLayout>

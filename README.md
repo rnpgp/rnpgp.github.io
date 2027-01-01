@@ -36,6 +36,10 @@ npm run dev        # fetch-sources + local dev server
   that renders `.adoc` sources to HTML at build time
 - `scripts/fetch-sources.mjs` — clones each software repo (sparse, depth 1)
   into `vendor/` so product docs and man pages can be rendered on-site
+- `src/lib/c-api.mjs` — parses `vendor/rnp/include/rnp/rnp.h` into the
+  generated C API reference at `/docs/c-api/`
+- `src/pages/docs/` — documentation hub, task tutorials and generated C API
+  reference, pinned to the release tag in `src/content/software/rnp.md`
 - `src/components/` — Astro components; `src/components/vue/` — Vue islands
 - `public/` — static assets (fonts, brand, OpenPGP keys, favicons)
 - `vendor/` — pulled-in repositories (gitignored, regenerated)
