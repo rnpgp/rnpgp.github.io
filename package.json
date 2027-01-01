@@ -6,7 +6,7 @@
   "description": "RNP — LibrePGP/OpenPGP library and tools. Source of https://www.rnpgp.org (Astro 7 + Vite 8 + Tailwind 4 + Vue).",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/emit-newsml.mjs",
+    "build": "astro build && node scripts/emit-newsml.mjs && node scripts/emit-advisory-feeds.mjs",
     "preview": "astro preview",
     "predev": "node scripts/fetch-sources.mjs && node scripts/prepare-dev-search.mjs",
     "prebuild": "node scripts/fetch-sources.mjs",
@@ -14,6 +14,7 @@
     "fetch-sources": "node scripts/fetch-sources.mjs",
     "check:links": "node scripts/check-links.mjs",
     "check:links:external": "lychee --root-dir \"$PWD/dist\" --config lychee.toml --no-progress 'dist/**/*.html'",
+    "check:advisories": "node scripts/emit-advisory-feeds.mjs --check",
     "check:conformance": "node scripts/site-conformance-check.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "node scripts/e2e-cdp.mjs"

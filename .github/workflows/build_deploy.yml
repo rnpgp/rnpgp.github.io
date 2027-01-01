@@ -58,6 +58,9 @@ jobs:
       - name: Verify NewsML-G2 feed
         run: test -s dist/news-data/newsml.xml
 
+      - name: Validate advisory feeds and security.txt
+        run: npm run check:advisories
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
         with:

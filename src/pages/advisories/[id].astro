@@ -14,6 +14,11 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { Content } = await render(entry);
 const { data } = entry;
+const cveIds = String(data.cve_id ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+const csafHref = `/security/csaf/${String(data.id ?? entry.id).toLowerCase()}.json`;
 ---
 
 <BaseLayout
@@ -37,8 +42,16 @@ const { data } = entry;
     <Prose class="mt-10">
       <Content />
     </Prose>
-    <footer class="mt-16 border-t border-line pt-6">
-      <a href="/advisories/" class="font-sans text-sm font-bold text-accent">← All advisories</a>
+    <footer class="mt-16 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-6 font-sans text-sm">
+      <a href="/advisories/" class="font-bold text-accent">← All advisories</a>
+      <a href={csafHref} class="text-accent">CSAF 2.0 JSON</a>
+      {
+        cveIds.map((cve) => (
+          <a href={`/security/vex/${cve}.json`} class="text-accent">
+            {cve} OpenVEX
+          </a>
+        ))
+      }
     </footer>
   </article>
 </BaseLayout>
