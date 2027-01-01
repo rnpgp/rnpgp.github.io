@@ -41,6 +41,12 @@ const advisories = [
   },
 ];
 
+const portalFeeds = [
+  { name: 'CSAF 2.0', href: '/security/csaf/index.json' },
+  { name: 'OpenVEX', href: '/security/vex/rnp.json' },
+  { name: 'security.txt', href: '/.well-known/security.txt' },
+];
+
 const feeds = [
   { name: 'OSV', href: 'https://cve.ribose.com/feeds/osv/rnp.json' },
   { name: 'GHSA', href: 'https://cve.ribose.com/feeds/ghsa/rnp.json' },
@@ -196,8 +202,28 @@ const supplyChain = [
         </div>
         <div>
           <p class="text-sm leading-relaxed text-muted">
-            Ribose operates as a CVE Numbering Authority (CNA) and publishes the authoritative
-            machine-readable feeds for rnpgp/rnp (<code>pkg:github/rnpgp/rnp</code>) at
+            The advisory portal publishes machine-readable documents for every advisory and CVE:
+            CSAF 2.0 advisories with affected, not-affected and fixed version ranges, OpenVEX
+            statements, and RFC 9116 <code>security.txt</code> contact metadata:
+          </p>
+          <ul class="mt-4 space-y-2 font-mono text-sm">
+            {
+              portalFeeds.map((f) => (
+                <li class="flex items-baseline gap-3">
+                  <span class="w-24 shrink-0 text-faint">{f.name}</span>
+                  <a
+                    href={f.href}
+                    class="break-all text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
+                  >
+                    {f.href}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="mt-6 text-sm leading-relaxed text-muted">
+            Ribose operates as a CVE Numbering Authority (CNA) and also publishes the authoritative
+            per-package feeds for rnpgp/rnp (<code>pkg:github/rnpgp/rnp</code>) at
             <a
               href="https://cve.ribose.com"
               class="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
@@ -208,7 +234,7 @@ const supplyChain = [
             {
               feeds.map((f) => (
                 <li class="flex items-baseline gap-3">
-                  <span class="w-20 shrink-0 text-faint">{f.name}</span>
+                  <span class="w-24 shrink-0 text-faint">{f.name}</span>
                   <a
                     href={f.href}
                     class="break-all text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"

@@ -60,6 +60,26 @@ const REQUIRED_ROUTES = [
     label: "/news-data/newsml.xml",
     routes: ["/news-data/newsml.xml"],
   },
+  {
+    id: "security-txt",
+    label: "/.well-known/security.txt",
+    routes: ["/.well-known/security.txt"],
+  },
+  {
+    id: "csaf-provider",
+    label: "/.well-known/csaf/provider-metadata.json",
+    routes: ["/.well-known/csaf/provider-metadata.json"],
+  },
+  {
+    id: "csaf-index",
+    label: "/security/csaf/index.json",
+    routes: ["/security/csaf/index.json"],
+  },
+  {
+    id: "openvex",
+    label: "/security/vex/rnp.json",
+    routes: ["/security/vex/rnp.json"],
+  },
 ];
 
 const MAX_REPORTED_BROKEN = 25;

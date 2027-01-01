@@ -30,6 +30,9 @@ jobs:
     - name: Check site conformance
       run: npm run check:conformance
 
+    - name: Validate advisory feeds and security.txt
+      run: npm run check:advisories
+
     - name: Link Checker
       id: lychee
       uses: lycheeverse/lychee-action@v2

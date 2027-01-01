@@ -25,6 +25,7 @@ npm run dev        # fetch-sources + local dev server
 | `npm run build`          | Production build to `dist/` (auto-runs `fetch-sources`; post-build runs Pagefind indexing) |
 | `npm run preview`        | Preview the production build locally |
 | `npm run fetch-sources`  | Sparse-clone software repos into `vendor/` (docs + man pages) |
+| `npm run check:advisories` | Validate generated CSAF 2.0, OpenVEX, and `security.txt` documents in `dist/` |
 
 ## Repository layout
 
@@ -36,6 +37,9 @@ npm run dev        # fetch-sources + local dev server
   that renders `.adoc` sources to HTML at build time
 - `scripts/fetch-sources.mjs` — clones each software repo (sparse, depth 1)
   into `vendor/` so product docs and man pages can be rendered on-site
+- `scripts/emit-advisory-feeds.mjs` — generates CSAF 2.0 advisories, OpenVEX
+  statements, and RFC 9116 `security.txt` from `src/content/advisories/` and
+  `public/cves/` into `dist/.well-known/` and `dist/security/` at build time
 - `src/components/` — Astro components; `src/components/vue/` — Vue islands
 - `public/` — static assets (fonts, brand, OpenPGP keys, favicons)
 - `vendor/` — pulled-in repositories (gitignored, regenerated)

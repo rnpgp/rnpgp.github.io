@@ -36,11 +36,26 @@ const advisories = (await getCollection('advisories')).sort(
         ))
       }
     </div>
-    <div class="card mt-8 max-w-3xl p-5 text-sm text-muted">
-      Found a vulnerability? Please report it via our{' '}
-      <a href="/feedback/" class="text-accent underline decoration-accent/30 underline-offset-4"
-        >security reporting channel</a
-      >.
+    <div class="card mt-8 max-w-3xl space-y-3 p-5 text-sm text-muted">
+      <p>
+        Machine-readable advisory data:{' '}
+        <a href="/security/csaf/index.json" class="text-accent underline decoration-accent/30 underline-offset-4"
+          >CSAF 2.0</a
+        >,{' '}
+        <a href="/security/vex/rnp.json" class="text-accent underline decoration-accent/30 underline-offset-4"
+          >OpenVEX</a
+        >, and{' '}
+        <a
+          href="/.well-known/security.txt"
+          class="text-accent underline decoration-accent/30 underline-offset-4">security.txt</a
+        >.
+      </p>
+      <p>
+        Found a vulnerability? Please report it via our{' '}
+        <a href="/feedback/" class="text-accent underline decoration-accent/30 underline-offset-4"
+          >security reporting channel</a
+        >.
+      </p>
     </div>
   </section>
 </BaseLayout>

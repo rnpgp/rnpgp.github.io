@@ -30,6 +30,22 @@ jobs:
           | sed 's/<loc>//' > urls.txt
         wc -l urls.txt
 
+    - name: Validate live advisory feeds and security.txt
+      run: |
+        check_url() {
+          curl -fsSL --max-time 30 "https://www.rnpgp.org$1" -o /dev/null
+          echo "OK $1"
+        }
+        check_url /.well-known/security.txt
+        check_url /security.txt
+        check_url /.well-known/csaf/provider-metadata.json
+        check_url /security/csaf/index.json
+        check_url /security/vex/rnp.json
+        curl -fsSL --max-time 30 https://www.rnpgp.org/.well-known/security.txt \
+          | grep -Eq '^Contact:[[:space:]]+[^[:space:]]+$'
+        curl -fsSL --max-time 30 https://www.rnpgp.org/.well-known/security.txt \
+          | grep -Eq '^Expires:[[:space:]]+[0-9]{4}-[0-9]{2}-[0-9]{2}T'
+
     - name: Link Checker (live site)
       id: lychee
       uses: lycheeverse/lychee-action@v2
