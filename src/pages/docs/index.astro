@@ -2,42 +2,305 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/PageHero.astro';
+import { RNP_RELEASE_TAG, RNP_VERSION } from '@/lib/vendor-source.mjs';
 
 const manpages = (await getCollection('manpages')).sort((a, b) => a.id.localeCompare(b.id));
+const repo = 'https://github.com/rnpgp/rnp';
+const availableDocs = new Set(
+  (await getCollection('softwareDocs'))
+    .filter((d) => d.data.product === 'rnp')
+    .map((d) => d.id.split('/').slice(1).join('/')),
+);
+const docLink = (slug) =>
+  availableDocs.has(slug)
+    ? `/software/rnp/docs/${slug}/`
+    : `${repo}/blob/main/docs/${slug}.adoc`;
+
+const tutorials = [
+  {
+    href: '/docs/tutorials/verify-signature/',
+    title: 'Verify a signature',
+    desc: 'Check an inline-signed message or a detached signature with rnp, and read the verification result.',
+  },
+  {
+    href: '/docs/tutorials/encrypt-v6-pqc/',
+    title: 'Encrypt to a version 6 post-quantum key',
+    desc: 'Generate or migrate to an RFC 9980 key with ML-DSA and ML-KEM composite algorithms, then encrypt and decrypt.',
+  },
+  {
+    href: '/docs/tutorials/resolve-key/',
+    title: 'Resolve a key via a keyserver or WKD',
+    desc: 'Fetch a certificate over HKP, VKS or the Web Key Directory, verify its fingerprint, and import it.',
+  },
+];
+
+const referenceSections = [
+  {
+    title: 'C API reference',
+    eyebrow: 'librnp',
+    links: [
+      { href: '/docs/c-api/', label: 'Generated C API reference', desc: 'Every rnp_* function with its signature and header documentation.' },
+      { href: '/docs/librnp-3/', label: 'librnp(3)', desc: 'The library manual page.' },
+      { href: docLink('c-usage'), label: 'C API usage guide', desc: 'Examples, password handling, thread safety and logging.' },
+      { href: docLink('receipts'), label: 'Operation receipts', desc: 'Verifiable JSON records for signing, verification and decryption.' },
+      { href: `${repo}/blob/${RNP_RELEASE_TAG}/include/rnp/rnp.h`, label: 'Public header on GitHub', desc: `include/rnp/rnp.h at ${RNP_RELEASE_TAG}.` },
+    ],
+  },
+  {
+    title: 'Command-line tools',
+    eyebrow: 'rnp · rnpkeys · rnpsop',
+    links: [
+      { href: '/docs/rnp-1/', label: 'rnp(1)', desc: 'Signing, verification, encryption, decryption and packet inspection.' },
+      { href: '/docs/rnpkeys-1/', label: 'rnpkeys(1)', desc: 'Key generation, import, export, audit, revocation and migration.' },
+      { href: docLink('cli-usage'), label: 'CLI usage guide', desc: 'Common command lines and workflows.' },
+      { href: docLink('security'), label: 'Security profiles and policy', desc: 'Named profiles, policy files, policy explanation and FIPS mode.' },
+      { href: docLink('crypto-backends'), label: 'Crypto backends and capability matrix', desc: 'Algorithm support across Botan, OpenSSL and LibreSSL.' },
+    ],
+  },
+  {
+    title: 'Integration guides',
+    eyebrow: 'Embedding and operations',
+    links: [
+      { href: docLink('hardware-tokens'), label: 'Hardware tokens and smartcards', desc: 'OpenPGP cards, external signers and decryptors.' },
+      { href: docLink('hsm'), label: 'HSM and PKCS#11 keys', desc: 'Binding keys to PKCS#11 token objects.' },
+      { href: docLink('tpm'), label: 'TPM-backed keys', desc: 'TPM 2.0 policy sessions and sealed key operations.' },
+      { href: docLink('passphrase-splitting'), label: 'M-of-N passphrase splitting', desc: 'Split and reconstruct key passphrases.' },
+      { href: docLink('keyring-audit'), label: 'Keyring hygiene audit', desc: 'Inspect and audit keyrings against the security profile.' },
+    ],
+  },
+];
+
+const bindings = [
+  {
+    name: 'Rust — rnp-rs',
+    href: 'https://docs.rs/rnp-rs',
+    linkLabel: 'docs.rs/rnp-rs',
+    desc: 'Safe, idiomatic bindings; rnp-sys exposes the raw FFI and rnp-src builds librnp.',
+    extra: [
+      { href: 'https://docs.rs/rnp-sys', label: 'rnp-sys' },
+      { href: 'https://docs.rs/rnp-src', label: 'rnp-src' },
+      { href: 'https://github.com/rnpgp/rnp-rs', label: 'Source' },
+    ],
+  },
+  {
+    name: 'TypeScript / WASM — @rnpgp/rnp',
+    href: 'https://github.com/rnpgp/rnp-wasm/blob/main/docs/api.md',
+    linkLabel: 'API reference',
+    desc: 'WASM build with TypeScript bindings for Node.js and browsers.',
+    extra: [
+      { href: 'https://www.npmjs.com/package/@rnpgp/rnp', label: 'npm' },
+      { href: 'https://github.com/rnpgp/rnp-wasm', label: 'Source' },
+    ],
+  },
+  {
+    name: 'Ruby — ruby-rnp',
+    href: 'https://www.rubydoc.info/github/rnpgp/ruby-rnp/',
+    linkLabel: 'RubyDoc',
+    desc: 'Ruby bindings with hosted API documentation.',
+    extra: [{ href: 'https://github.com/rnpgp/ruby-rnp', label: 'Source' }],
+  },
+  {
+    name: 'Python — rnp-py',
+    href: 'https://github.com/rnpgp/py-rnp',
+    linkLabel: 'README and examples',
+    desc: 'ctypes binding with bundled and system librnp wheels.',
+    extra: [
+      { href: 'https://pypi.org/project/rnp-py/', label: 'PyPI' },
+      { href: '/software/py-rnp/docs/README/', label: 'Docs' },
+    ],
+  },
+  {
+    name: 'PHP — php-rnp',
+    href: 'https://www.php.net/manual/en/book.rnp.php',
+    linkLabel: 'PHP Manual',
+    desc: 'PHP extension distributed as rnpgp/php-rnp.',
+    extra: [{ href: 'https://github.com/rnpgp/php-rnp', label: 'Source' }],
+  },
+  {
+    name: 'Swift — swift-librnp',
+    href: 'https://github.com/rnpgp/swift-librnp',
+    linkLabel: 'README',
+    desc: 'Swift package for macOS and iOS with Librnp, mail security and key-server targets.',
+    extra: [{ href: 'https://github.com/rnpgp/swift-rnp', label: 'Legacy repository' }],
+  },
+];
+
+const operationalLinks = [
+  { href: docLink('crypto-backends'), label: 'Algorithm capability matrix' },
+  { href: '/performance/', label: 'Interoperability and benchmark results' },
+  { href: '/security/', label: 'Security policy and assurance' },
+  { href: '/advisories/', label: 'Security advisories' },
+  { href: '/contribute/', label: 'Contributing to RNP' },
+];
 ---
 
-<BaseLayout title="Manual" description="Command-line man pages for rnp, rnpkeys and librnp.">
+<BaseLayout
+  title="Documentation"
+  description="RNP documentation hub: C API reference, command-line manuals, task tutorials, language bindings, and operational references."
+>
   <PageHero
-    eyebrow="Index — Manual"
-    title="Command-line man pages"
-    description="Reference manual rendered from the latest RNP release."
-  />
+    eyebrow={`Documentation · RNP v${RNP_VERSION}`}
+    title="Documentation hub"
+    description="Reference manuals, generated C API documentation, task tutorials and language binding guides for RNP."
+  >
+    <div class="mt-6 flex flex-wrap gap-2">
+      <span class="rounded-full border border-line bg-surface-dim px-2.5 py-0.5 font-mono text-xs text-muted">
+        RNP v{RNP_VERSION}
+      </span>
+      <span class="rounded-full border border-line bg-surface-dim px-2.5 py-0.5 font-mono text-xs text-muted">
+        Release tag {RNP_RELEASE_TAG}
+      </span>
+      <a
+        href={`${repo}/tree/${RNP_RELEASE_TAG}/docs`}
+        class="font-mono text-xs text-accent underline decoration-accent/30 underline-offset-4"
+        >documentation source →</a
+      >
+    </div>
+  </PageHero>
 
-  <section class="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
-    <div class="space-y-4">
+  <section class="mx-auto w-full max-w-6xl px-6 py-14 md:py-16">
+    <div class="mb-6">
+      <p class="mono-label">Task tutorials</p>
+      <h2 class="mt-2 font-sans text-2xl font-bold md:text-3xl">Start with a task</h2>
+      <p class="mt-3 max-w-3xl text-sm leading-relaxed text-muted">
+        Short, runnable walkthroughs for the operations integrators ask for first.
+      </p>
+    </div>
+    <div class="grid gap-5 md:grid-cols-3">
       {
-        manpages.map((m) => (
-          <a
-            href={`/docs/${m.id}/`}
-            class="card card-hover group flex flex-wrap items-baseline justify-between gap-4 p-6"
-          >
-            <div>
-              <h2 class="font-mono text-xl font-bold text-accent transition-colors group-hover:text-accent-deep">
-                {m.data.title}
-              </h2>
-              <p class="mt-1 text-muted">{m.data.description}</p>
-            </div>
-            <div class="flex gap-2">
-              <span class="rounded-full border border-line px-2.5 py-0.5 font-mono text-xs text-muted">
-                section {m.data.section}
-              </span>
-              <span class="rounded-full border border-line px-2.5 py-0.5 font-mono text-xs text-muted">
-                v{m.data.version}
-              </span>
-            </div>
+        tutorials.map((t) => (
+          <a href={t.href} class="card card-hover group block p-6">
+            <h3 class="font-sans text-lg font-bold transition-colors group-hover:text-accent">
+              {t.title}
+            </h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted">{t.desc}</p>
+            <span class="mt-4 inline-block font-mono text-xs text-accent">Read tutorial →</span>
           </a>
         ))
       }
+    </div>
+  </section>
+
+  <section class="band-teal border-y border-line">
+    <div class="mx-auto w-full max-w-6xl px-6 py-14 md:py-16">
+      <div class="mb-8">
+        <p class="mono-label">Reference</p>
+        <h2 class="mt-2 font-sans text-2xl font-bold md:text-3xl">API and tool reference</h2>
+      </div>
+      <div class="grid gap-6 lg:grid-cols-3">
+        {
+          referenceSections.map((section) => (
+            <div class="card p-7">
+              <p class="mono-label">{section.eyebrow}</p>
+              <h3 class="mt-2 font-sans text-xl font-bold">{section.title}</h3>
+              <ul class="mt-5 space-y-4">
+                {section.links.map((link) => (
+                  <li>
+                    <a
+                      href={link.href}
+                      class="font-sans font-bold text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:decoration-accent"
+                    >
+                      {link.label}
+                    </a>
+                    <p class="mt-1 text-sm leading-relaxed text-muted">{link.desc}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto w-full max-w-6xl px-6 py-14 md:py-16">
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+      <div>
+        <p class="mono-label">Language bindings</p>
+        <h2 class="mt-2 font-sans text-2xl font-bold md:text-3xl">Bindings and API references</h2>
+        <div class="mt-6 grid gap-4 sm:grid-cols-2">
+          {
+            bindings.map((b) => (
+              <div class="card p-5">
+                <h3 class="font-sans text-base font-bold">{b.name}</h3>
+                <p class="mt-2 text-sm leading-relaxed text-muted">{b.desc}</p>
+                <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+                  <a
+                    href={b.href}
+                    class="font-mono text-xs font-bold text-accent underline decoration-accent/30 underline-offset-4"
+                  >
+                    {b.linkLabel} →
+                  </a>
+                  {b.extra.map((l) => (
+                    <a
+                      href={l.href}
+                      class="font-mono text-xs text-accent underline decoration-accent/30 underline-offset-4"
+                    >
+                      {l.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="space-y-6">
+        <div class="card p-6">
+          <p class="mono-label">Manual pages</p>
+          <nav class="mt-3 space-y-3">
+            {
+              manpages.map((m) => (
+                <a href={`/docs/${m.id}/`} class="block group">
+                  <span class="font-mono font-bold text-accent transition-colors group-hover:text-accent-deep">
+                    {m.data.title}
+                  </span>
+                  <span class="block text-sm text-muted">{m.data.description}</span>
+                </a>
+              ))
+            }
+          </nav>
+        </div>
+        <div class="card p-6">
+          <p class="mono-label">Operational references</p>
+          <ul class="mt-3 space-y-2 text-sm">
+            {
+              operationalLinks.map((l) => (
+                <li>
+                  <a
+                    href={l.href}
+                    class="text-accent underline decoration-accent/30 underline-offset-4"
+                  >
+                    {l.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <div class="card p-6 text-sm leading-relaxed text-muted">
+          <p class="mono-label">Versioning and contributions</p>
+          <p class="mt-3">
+            This hub renders the man pages and C API reference from the release tag pinned in the
+            site's RNP content configuration (currently {RNP_RELEASE_TAG}). The publishing pipeline
+            updates that tag at release time so the API reference, manuals and tutorials stay
+            aligned with the published library.
+          </p>
+          <p class="mt-3">
+            Documentation source lives with the code in
+            <a
+              href={`${repo}/tree/main/docs`}
+              class="text-accent underline decoration-accent/30 underline-offset-4"
+              >rnpgp/rnp</a
+            >; see the
+            <a href="/contribute/" class="text-accent underline decoration-accent/30 underline-offset-4"
+              >contribution guide</a
+            >
+            for how to preview and submit documentation changes.
+          </p>
+        </div>
+      </div>
     </div>
   </section>
 </BaseLayout>

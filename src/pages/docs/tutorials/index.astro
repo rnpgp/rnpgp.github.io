@@ -1,0 +1,48 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+
+const tutorials = [
+  {
+    href: '/docs/tutorials/verify-signature/',
+    title: 'Verify a signature',
+    desc: 'Verify an inline-signed message or a detached signature with rnp and read the result.',
+  },
+  {
+    href: '/docs/tutorials/encrypt-v6-pqc/',
+    title: 'Encrypt to a version 6 post-quantum key',
+    desc: 'Generate or migrate to an RFC 9980 key and encrypt/decrypt with composite PQC algorithms.',
+  },
+  {
+    href: '/docs/tutorials/resolve-key/',
+    title: 'Resolve a key via a keyserver or WKD',
+    desc: 'Fetch a certificate over HKP, VKS or WKD, check its fingerprint, and import it.',
+  },
+];
+---
+
+<BaseLayout title="Tutorials" description="Task-oriented RNP tutorials.">
+  <PageHero
+    eyebrow="Documentation · Tutorials"
+    title="Task tutorials"
+    description="Step-by-step walkthroughs for common RNP operations."
+  />
+  <section class="mx-auto w-full max-w-6xl px-6 py-14 md:py-16">
+    <div class="grid gap-5 md:grid-cols-3">
+      {
+        tutorials.map((t) => (
+          <a href={t.href} class="card card-hover group block p-6">
+            <h2 class="font-sans text-lg font-bold transition-colors group-hover:text-accent">
+              {t.title}
+            </h2>
+            <p class="mt-2 text-sm leading-relaxed text-muted">{t.desc}</p>
+            <span class="mt-4 inline-block font-mono text-xs text-accent">Read tutorial →</span>
+          </a>
+        ))
+      }
+    </div>
+    <p class="mt-10 font-mono text-xs">
+      <a href="/docs/" class="text-accent underline decoration-accent/30 underline-offset-4">← Documentation hub</a>
+    </p>
+  </section>
+</BaseLayout>

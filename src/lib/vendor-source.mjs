@@ -16,7 +16,11 @@ export const VENDOR_DIR = 'vendor';
 export const RNP_MAN_PAGES = ['rnp/rnp.1.adoc', 'rnpkeys/rnpkeys.1.adoc', 'lib/librnp.3.adoc'];
 
 /** Sparse-checkout patterns (repo-root relative) for RNP's extra paths. */
-export const RNP_EXTRA_SPARSE = RNP_MAN_PAGES.map((p) => `/src/${p}`);
+export const RNP_EXTRA_SPARSE = [
+  ...RNP_MAN_PAGES.map((p) => `/src/${p}`),
+  '/include/rnp/rnp.h',
+  '/include/rnp/rnp_err.h',
+];
 
 /**
  * Pinned RNP release tag, read from `docs_ref` in `src/content/software/rnp.md`.

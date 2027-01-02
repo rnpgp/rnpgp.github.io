@@ -20,4 +20,6 @@ exclude = [
   '^https://cirrus-ci\.com/',
   # BusinessWire (Akamai) bot-blocks link checkers with 403 / HTTP/2 errors.
   '^https://www\.businesswire\.com/',
+  # npmjs.com bot-blocks link checkers with 403 even for valid package pages.
+  '^https://www\.npmjs\.com/',
 ]
